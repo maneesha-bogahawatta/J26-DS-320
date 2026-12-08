@@ -16,6 +16,7 @@ from src.vjepa_contact_probe import choose_threshold, fitted_head, forecasts, lo
 REFERENCE_MIN_S = .8
 REFERENCE_MAX_S = 1.6
 REFERENCE_PREFERRED_S = 1.2
+ENCODER_FIELDS = ('model', 'upstream_rev', 'weights_sha256', 'device', 'crop_size', 'algorithm', 'checkpoint_format')
 
 
 def causal_pairs(records, indices):
@@ -71,11 +72,23 @@ def compare(args):
             indices, representations = tables[context['video_id']]
             return indices, representations[mode]
 
-        model, counts = fitted_head(fit, args.features, receipt, feature_loader=paired_features)
+        model, counts = fitted_head(fit, args.features, receipt, feature_loader=paired_features,
+            rank_weight=args.rank_weight)
         scores = forecasts(dev, model, args.features, receipt, feature_loader=paired_features)
         threshold, reference, chosen = choose_threshold(dev, scores, manifest['baseline_threshold'])
         results[mode] = dict(fit_counts=counts, threshold=threshold, results=chosen,
             paired_window_ranking=within_source_onset_ranking(dev, scores) if mode != 'clip_position' else None)
+        if args.freeze and mode == 'recent_plus_change':
+            if threshold > 1. or not chosen['contact_hits']:
+                raise ValueError('The selected research model did not qualify for a frozen replay')
+            args.out.mkdir(parents=True, exist_ok=True)
+            with (args.out/'temporal_readout.pt').open('xb') as handle:
+                torch.save(dict(schema='c3_temporal_frozen_v1', mode=mode, state=model.state_dict(), threshold=threshold,
+                    development_hits=chosen['contact_hits'], locked_manifest_sha256=manifest['locked_manifest_sha256'],
+                    train_manifest_sha256=sha256(args.manifest), train_encoding_sha256=sha256(args.features/'encoding.json'),
+                    encoder={key: receipt[key] for key in ENCODER_FIELDS},
+                    development_groups=sorted({context['group'] for context in selected}),
+                    rank_weight=args.rank_weight, lag_s=[REFERENCE_MIN_S,REFERENCE_PREFERRED_S,REFERENCE_MAX_S]), handle)
         print(mode, threshold, chosen['contact_hits'], chosen['negative_false_alarms'], chosen['off_window_warnings'], flush=True)
     write_json(args.out/'development_ablation.json', dict(endpoint='Weak published UBI onset 1–3 seconds ahead',
         fit_sources=len(fit), development_sources=len(dev), reference_lag_s=[REFERENCE_MIN_S,REFERENCE_MAX_S],
@@ -90,5 +103,7 @@ if __name__ == '__main__':
     parser.add_argument('--features', type=Path, required=True)
     parser.add_argument('--locked', type=Path, default=Path('data/foundation/v1/ubi_locked.csv'))
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--freeze', action='store_true', help='Save the recent-plus-change research policy before replay')
+    parser.add_argument('--rank-weight', type=float, choices=(0., .1), default=0.)
     torch.set_num_threads(2)
     compare(parser.parse_args())

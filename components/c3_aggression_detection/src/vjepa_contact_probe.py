@@ -27,7 +27,7 @@ def load_features(context, directory, receipt):
     return indices, values
 
 
-def fitted_head(fit, directory, receipt, *, feature_loader=load_features):
+def fitted_head(fit, directory, receipt, *, feature_loader=load_features, rank_weight=0.):
     samples = []
     for context in fit:
         indices, values = feature_loader(context, directory, receipt)
@@ -45,7 +45,16 @@ def fitted_head(fit, directory, receipt, *, feature_loader=load_features):
     head = LinearReadout(features.shape[1]).eval()
     head.mean.copy_(features.mean(0))
     head.scale.copy_(features.std(0, correction=0).clamp_min(.01))
-    fit_readout(head, features, targets, weights, [], penalty=.1, rank_weight=0.)
+    pairs = []
+    if rank_weight:
+        for group in sorted({group for group, _, _ in samples}):
+            positive = [i for i, (source, label, _) in enumerate(samples) if source == group and label == 1]
+            negative = [i for i, (source, label, _) in enumerate(samples) if source == group and label == 0]
+            if positive and negative:
+                pairs.append((positive, negative))
+        if not pairs:
+            raise ValueError('Ranking requires fitting sources with both earlier and near-onset samples')
+    fit_readout(head, features, targets, weights, pairs, penalty=.1, rank_weight=rank_weight)
     return head, dict(positive=int(targets.sum()), negative=int((1-targets).sum()))
 
 
