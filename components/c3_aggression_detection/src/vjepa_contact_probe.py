@@ -41,8 +41,26 @@ def hard_negative_weights(weights, targets, groups, probabilities, strength):
     return updated
 
 
+def domain_balanced_weights(weights, targets, groups, domain_group, domain_share):
+    """Allocate each class a fixed auxiliary share without duplicating sources."""
+    if not 0. < domain_share < 1.:
+        raise ValueError('Auxiliary class mass must lie strictly between zero and one')
+    result = weights.clone()
+    auxiliary = torch.tensor([group == domain_group for group in groups])
+    for label in (0, 1):
+        mask = targets == label
+        if not (mask & auxiliary).any() or not (mask & ~auxiliary).any():
+            raise ValueError('Both classes must exist in the original and auxiliary domains')
+        mass = weights[mask].sum()
+        for domain_mask, share in ((auxiliary, domain_share), (~auxiliary, 1.-domain_share)):
+            selected = mask & domain_mask
+            result[selected] *= mass*share/result[selected].sum()
+    return result
+
+
 def fitted_head(fit, directory, receipt, *, feature_loader=load_features, rank_weight=0.,
-                hard_negative_strength=0., penalty=.1):
+                hard_negative_strength=0., penalty=.1, domain_group=None, domain_share=None,
+                negative_domain_prefix=None, negative_domain_share=None):
     samples = []
     for context in fit:
         indices, values = feature_loader(context, directory, receipt)
@@ -57,6 +75,20 @@ def fitted_head(fit, directory, receipt, *, feature_loader=load_features, rank_w
     weights = torch.tensor([.5/(strata[group, label]*class_groups[label]) for group, label, _ in samples])
     features = torch.from_numpy(np.stack([value for _, _, value in samples]))
     targets = torch.tensor([label for _, label, _ in samples], dtype=torch.float32)
+    if domain_group is not None:
+        weights = domain_balanced_weights(weights, targets, [group for group, _, _ in samples],
+            domain_group, domain_share)
+    if negative_domain_prefix is not None:
+        if not 0. < negative_domain_share < 1.:
+            raise ValueError('Negative-only domain weight must lie between zero and one')
+        auxiliary = torch.tensor([group.startswith(negative_domain_prefix) for group, _, _ in samples])
+        negative = targets == 0
+        if (auxiliary & ~negative).any() or not (auxiliary & negative).any() or not (~auxiliary & negative).any():
+            raise ValueError('Negative-only transfer requires exclusively negative auxiliary samples')
+        mass = weights[negative].sum()
+        for selected, share in ((auxiliary & negative, negative_domain_share),
+                (~auxiliary & negative, 1.-negative_domain_share)):
+            weights[selected] *= mass*share/weights[selected].sum()
     head = LinearReadout(features.shape[1]).eval()
     head.mean.copy_(features.mean(0))
     head.scale.copy_(features.std(0, correction=0).clamp_min(.01))
