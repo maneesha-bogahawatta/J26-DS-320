@@ -14,34 +14,53 @@ from src.lock_splits import load_locked
 from src.predict_advanced import score_cache
 
 
+TIMESTAMP_TOLERANCE_S = 1e-6
+
+
 def onset_context(onset, records, extracted_start, extracted_end):
     if not extracted_start <= onset < extracted_end:
         return None
-    candidates = [r for r in records if r['valid_pose'] and
-        r['candidate_status'] == 'WEAK_ONSET_WITHIN_3S_ALERT' and 0 < onset-r['t_s'] <= 3.]
-    notified = [r for r in candidates if r['alert_emitted']]
-    candidate_lead = max((onset-r['t_s'] for r in candidates), default=None)
-    notification_lead = max((onset-r['t_s'] for r in notified), default=None)
+    onset_rows = [row for row in records if row['valid_pose'] and
+        row['candidate_status'] == 'WEAK_ONSET_WITHIN_3S_ALERT']
+    candidate_leads = [onset-row['t_s'] for row in onset_rows
+        if 0 < onset-row['t_s'] <= 3. + TIMESTAMP_TOLERANCE_S]
+    issued_leads = [onset-row['t_s'] for row in onset_rows if row['alert_emitted']]
+    notified = [lead for lead in issued_leads if 0 < lead <= 3. + TIMESTAMP_TOLERANCE_S]
+    candidate_lead = max(candidate_leads, default=None)
+    notification_lead = max(notified, default=None)
+    in_target = sum(lead + TIMESTAMP_TOLERANCE_S >= 1. for lead in notified)
+    timing = dict(more_than_three_s_before=sum(lead > 3. + TIMESTAMP_TOLERANCE_S for lead in issued_leads),
+        one_to_three_s_before=in_target, under_one_s_before=len(notified)-in_target,
+        at_or_after_onset=sum(lead <= 0 for lead in issued_leads))
     return dict(weak_annotated_first_onset_s=onset, onset_is_verified_contact=False,
-        full_three_second_preonset_context=extracted_start <= onset-3.,
+        full_three_second_preonset_context=extracted_start <= onset-3. + TIMESTAMP_TOLERANCE_S,
         usable_preonset_decisions=sum(r['valid_pose'] for r in records if onset-3 <= r['t_s'] < onset),
         candidate_lead_s=candidate_lead, notified_lead_s=notification_lead,
         candidate_to_notification_lead_difference_s=candidate_lead-notification_lead
             if candidate_lead is not None and notification_lead is not None else None,
-        candidate_detected=bool(candidates), notification_detected=bool(notified),
-        candidate_recall_at_lead={str(h): any(onset-r['t_s']+1e-8 >= h for r in candidates) for h in (1,2,3)},
-        notification_recall_at_lead={str(h): any(onset-r['t_s']+1e-8 >= h for r in notified) for h in (1,2,3)},
-        candidate_without_notification=bool(candidates and not notified))
+        candidate_detected=bool(candidate_leads), notification_detected=bool(notified),
+        candidate_recall_at_lead={str(h): any(lead + TIMESTAMP_TOLERANCE_S >= h for lead in candidate_leads) for h in (1,2,3)},
+        notification_recall_at_lead={str(h): any(lead + TIMESTAMP_TOLERANCE_S >= h for lead in notified) for h in (1,2,3)},
+        candidate_without_notification=bool(candidate_leads and not notified), notification_timing_counts=timing)
 
 
 def summarize_contexts(events):
     n = len(events)
+    complete = [event for event in events if event['full_three_second_preonset_context']]
+    in_target = sum(event['notification_recall_at_lead']['1'] for event in complete)
+    timing_counts = {key: sum(event['notification_timing_counts'][key] for event in events)
+        for key in ('more_than_three_s_before', 'one_to_three_s_before', 'under_one_s_before', 'at_or_after_onset')}
     return dict(contexts=n, detected_candidates=sum(e['candidate_detected'] for e in events),
         detected_notifications=sum(e['notification_detected'] for e in events),
         candidate_without_notification=sum(e['candidate_without_notification'] for e in events),
         candidate_recall_at_lead={str(h): sum(e['candidate_recall_at_lead'][str(h)] for e in events)/n if n else None for h in (1,2,3)},
         notification_recall_at_lead={str(h): sum(e['notification_recall_at_lead'][str(h)] for e in events)/n if n else None for h in (1,2,3)},
-        full_three_second_contexts=sum(e['full_three_second_preonset_context'] for e in events))
+        full_three_second_contexts=len(complete), notification_timing_counts=timing_counts,
+        one_to_three_second_check=dict(
+            status=('research_warnings_observed' if in_target else 'no_warnings_in_target_band')
+                if complete else 'no_eligible_contexts',
+            eligible_contexts=len(complete), warned_contexts=in_target,
+            missed_contexts=len(complete)-in_target, recall=in_target/len(complete) if complete else None))
 
 
 def evaluate(args):
@@ -97,6 +116,8 @@ def evaluate(args):
             event_recall_at_1_2_3_seconds=None,
             reason='Explicit reviewed cue, observed first physical contact, independent agreement, source coverage and prospective evaluation are required. Weak onset is not a contact annotation.'),
         weak_onset_context_metrics=summarize_contexts(event_rows), events=event_rows,
+        validation_sources_total=sum(row['split'] == 'val' for row in rows.values()),
+        validation_sources_replayed=len(coverage),
         decisions=total, usable_decisions=valid, usable_fraction=valid/total if total else None,
         no_fight_context_research_notifications=no_fight_notifications,
         false_alarms_per_camera_hour=None, per_video=coverage,
@@ -105,7 +126,7 @@ def evaluate(args):
             identity_reset_decisions=sum(r['identity_reset'] for r in scored),
             decision_reason_counts={str(reason): sum(r['notification_suppression_reason'] == reason for r in scored)
                 for reason in sorted({r['notification_suppression_reason'] for r in scored}, key=str)},
-            note='Candidate and notification recall are both reported; suppression can consume useful lead time.'),
+            note='Candidate lead and notification lead are reported separately. Their difference may span separate episodes and is not a latency measurement.'),
         limitations=['Selected short weak-label contexts; overlapping windows are not independent events.',
             'Unobservable event contexts remain in the denominator as undetected.',
             '1/2/3-second metrics refer to weak annotation times, never independently verified physical contact.',

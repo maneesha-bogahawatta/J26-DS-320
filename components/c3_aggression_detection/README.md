@@ -1,5 +1,10 @@
 # Component 03 — Early aggression research prototype
 
+The isolated [RCF-Net experiment](RCF_NET.md) implements response-change forecasting,
+independent review preparation, optional frozen multilingual speech features and
+development-only model selection. It has no verified training results yet and
+does not change the supported runtime checkpoint or dashboard.
+
 ## Team onboarding layout
 
 Component 03 lives in the guide's assigned folder,

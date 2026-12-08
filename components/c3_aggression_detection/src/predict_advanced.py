@@ -178,7 +178,7 @@ def render_geometry(width, height):
         content_height=h, rendered_height=h+116, score_footer_height=116)
 
 
-def render(records, meta, output, pose_arrays=None):
+def render(records, meta, output, pose_arrays=None, *, onset_label='Weak onset <=3s'):
     import cv2
     source = Path(meta['source_video'])
     if sha256(source) != meta['source_sha256']:
@@ -208,7 +208,7 @@ def render(records, meta, output, pose_arrays=None):
             status = record['status'] if record else 'WARMUP'
             pre = record['smoothed_onset_score'] if record else None
             fight = record['smoothed_fight_score'] if record else None
-            values = 'No usable pose score' if pre is None else f'Weak onset <=3s: {pre:.3f} | Active fight: {fight:.3f}'
+            values = 'No usable pose score' if pre is None else f'{onset_label}: {pre:.3f} | Active fight: {fight:.3f}'
             color = (60,160,255) if 'ALERT' in status else (220,220,220)
             lines = [(f'Original time {t:.2f}s | {status}', color), (values, (220,220,220)),
                      ('Green: observed | Orange hollow: estimated | Missing: not plotted', (80,210,240)),
@@ -298,9 +298,12 @@ def run(args):
         notification_policy=dict(version='per_kind_identity_pending_cooldown_v3', cooldown_s=5.,
             active_escalation_has_separate_cooldown=True, suppressed_candidates_retained=True),
         caveat='Cached causal replay; model timing excludes pose extraction. CPU end-to-end real-time performance is not claimed.')
+    if 'weak_first_onset_between_1_and_3s' in ck.get('trained_heads', []):
+        report['forecast_target'] = 'First publisher-annotated fight onset 1 to 3 seconds ahead'
     if args.render:
         arrays, _ = load_cache(cache)
-        video = render(records, meta, output, arrays)
+        onset_label = 'Weak onset 1-3s' if 'forecast_target' in report else 'Weak onset <=3s'
+        video = render(records, meta, output, arrays, onset_label=onset_label)
         report['demo_video'] = str(video); report['demo_sha256'] = sha256(video)
         report['media_geometry'] = render_geometry(*meta['frame_wh'])
     envelope, notifications = build_incidents(records, meta, ck, report['checkpoint_sha256'],

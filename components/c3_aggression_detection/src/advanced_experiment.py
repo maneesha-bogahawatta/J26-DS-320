@@ -105,6 +105,9 @@ def build_model(variant):
     if variant == 'optimized_readout':
         from src.optimized_readout import OptimizedReadoutC3
         return OptimizedReadoutC3()
+    if variant == 'early_onset_ubi':
+        from src.early_onset_model import EarlyOnsetC3
+        return EarlyOnsetC3()
     raise ValueError(f'Unknown C3 model variant: {variant}')
 
 
