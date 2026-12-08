@@ -36,6 +36,14 @@ def test_fresh_context_selection_excludes_protected_roles_and_duplicate_groups()
     assert Counter(rows[key]['leakage_group'] for key in selected) == {'fight': 1, 'normal': 1}
 
 
+def test_additional_validation_context_can_start_at_video_beginning():
+    row = dict(video_id='f_new', split='val', leakage_group='new', duration_s='10',
+        intervals='[[5, 7]]', annotation_status='weak')
+    assert fresh_contexts({'f_new': row}, set(), 8) == []
+    assert fresh_contexts({'f_new': row}, set(), 8, minimum_prehistory=4.25) == [
+        dict(video_id='f_new', onset_s=5., start_s=0., end_s=8.)]
+
+
 def test_threshold_selection_checks_issued_warning_and_negative_budget():
     def context(onset):
         return dict(start=6., end=11., onset=onset, video_id=str(onset), records=[

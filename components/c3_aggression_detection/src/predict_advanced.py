@@ -208,8 +208,11 @@ def render(records, meta, output, pose_arrays=None, *, onset_label='Weak onset <
             status = record['status'] if record else 'WARMUP'
             pre = record['smoothed_onset_score'] if record else None
             fight = record['smoothed_fight_score'] if record else None
-            values = 'No usable pose score' if pre is None else f'{onset_label}: {pre:.3f} | Active fight: {fight:.3f}'
-            color = (60,160,255) if 'ALERT' in status else (220,220,220)
+            onset_text = '--' if pre is None else f'{pre:.3f}'
+            fight_text = '--' if fight is None else f'{fight:.3f}'
+            values = ('No usable score' if pre is None and fight is None else
+                      f'{onset_label}: {onset_text} | Active fight: {fight_text}')
+            color = (60,160,255) if any(marker in status for marker in ('ALERT', 'EARLY_WARNING', 'ACTIVE_FIGHT')) else (220,220,220)
             lines = [(f'Original time {t:.2f}s | {status}', color), (values, (220,220,220)),
                      ('Green: observed | Orange hollow: estimated | Missing: not plotted', (80,210,240)),
                      ('Not validated early-aggression ground truth', (80,210,240))]

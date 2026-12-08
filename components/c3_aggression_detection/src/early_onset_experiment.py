@@ -69,30 +69,31 @@ def feature_batch(model, samples):
     return model.features(sk, temporal, joint, times, logits).numpy(), logits.sigmoid().numpy()
 
 
-def collect(model, rows, entries, roles, contract):
+def collect(model, rows, entries, roles, contract, *, step_s=STEP_S, attach_features=None, inference_only=False):
     contexts = []
     for count, (key, entry) in enumerate(sorted(entries.items()), 1):
         row = rows[key]
-        if label_conflict(row):
+        if not inference_only and label_conflict(row):
             print(f'Skipping conflicting training label: {key}', flush=True)
             continue
         arrays, meta = verified_cache(row, entry, contract)
         start, end = (meta['extracted_start_s'], meta['extracted_end_s'])
         onset = first_onset(row)
-        if end-start > 14.:
+        if not inference_only and end-start > 14.:
             anchor = onset-10. if onset is not None else (start+end-14.)/2.
             start = max(start, min(anchor, end-14.))
             end = start+14.
         last = -np.inf
         records, samples, usable = [], [], []
         for index, t in enumerate(arrays['t']):
-            if not start <= t < end or t-last < STEP_S-1e-8:
+            if not start <= t < end or t-last < step_s-1e-8:
                 continue
             last = t
             sample = sequence_window(arrays, index)
             valid = bool(sample['temporal_mask'].sum() >= 8 and sample['quality'] >= .45
                 and sample['observed_mask'][-1].sum(0).max() >= 6)
-            record = dict(t_s=float(t), valid_pose=valid, segment_id=int(arrays['segment_id'][index]))
+            record = dict(t_s=float(t), valid_pose=valid, segment_id=int(arrays['segment_id'][index]),
+                source_frame_number=int(arrays['frame_index'][index]))
             if valid:
                 record['ids'] = json.loads(pose_evidence(arrays, sample, index)['track_ids_json'])
                 samples.append(sample)
@@ -102,6 +103,8 @@ def collect(model, rows, entries, roles, contract):
             features, baseline = feature_batch(model, samples[offset:offset+32])
             for record, vector, scores in zip(usable[offset:offset+32], features, baseline):
                 record.update(features=vector, baseline=scores)
+        if attach_features is not None:
+            attach_features(row, entry, arrays, meta, records)
         contexts.append(dict(video_id=key, group=row['leakage_group'], role=roles[key],
             onset=onset, duration=float(row['duration_s']), start=start, end=end, records=records))
         if count % 20 == 0 or count == len(entries):
