@@ -34,7 +34,7 @@ def features_for(context, directory, receipt, *, pose):
     return indices, np.concatenate(parts, axis=1)
 
 
-def run(args):
+def run(args, *, experiments=None):
     manifest = json.loads(args.manifest.read_text())
     receipt = json.loads((args.features/'encoding.json').read_text())
     if (manifest['schema'] != 'c3_vjepa_contact_input_v1'
@@ -49,26 +49,33 @@ def run(args):
             or any(c['video_id'] not in locked or locked[c['video_id']]['leakage_group'] != c['group'] for c in fit+dev)):
         raise ValueError('Fitting and development must use separate locked training source groups')
     args.out.mkdir(parents=True, exist_ok=False)
+    experiments = experiments or {'history_mask': dict(pose=False, training={}),
+        'pose_fusion': dict(pose=True, training={})}
     models, development = {}, {}
-    for mode in ('history_mask', 'pose_fusion'):
+    for mode, specification in experiments.items():
         def loader(context, directory, provenance):
-            return features_for(context, directory, provenance, pose=mode == 'pose_fusion')
+            return features_for(context, directory, provenance, pose=specification['pose'])
 
-        head, counts = fitted_head(fit, args.features, receipt, feature_loader=loader)
+        head, counts = fitted_head(fit, args.features, receipt, feature_loader=loader,
+            **specification['training'])
         threshold, reference, selected = choose_threshold(dev,
             forecasts(dev, head, args.features, receipt, feature_loader=loader), manifest['baseline_threshold'])
         models[mode] = (head, threshold)
-        development[mode] = dict(counts=counts, threshold=threshold, results=selected)
+        development[mode] = dict(counts=counts, threshold=threshold, results=selected,
+            specification=specification)
+        print('development', mode, 'hits', selected['contact_hits'], 'false alarms',
+            selected['negative_false_alarms'], 'off-window', selected['off_window_warnings'], flush=True)
     # Select solely on development events, then freeze before any diagnostic replay.
     choice = max(development, key=lambda name: (development[name]['results']['contact_hits'],
         -development[name]['results']['negative_false_alarms'], -development[name]['results']['off_window_warnings']))
     head, threshold = models[choice]
     with (args.out/'candidate.pt').open('xb') as stream:
         torch.save(dict(schema='c3_cpu_fusion_v1', mode=choice, threshold=threshold, state=head.state_dict(),
-            input_sha256=sha256(args.manifest), encoding=receipt), stream)
+            input_sha256=sha256(args.manifest), encoding=receipt,
+            specification=experiments[choice]), stream)
     write_json(args.out/'development.json', dict(selected=choice, trials=development, baseline=reference))
     def selected_loader(context, directory, provenance):
-        return features_for(context, directory, provenance, pose=choice == 'pose_fusion')
+        return features_for(context, directory, provenance, pose=experiments[choice]['pose'])
 
     diagnostics = {}
     for name, contexts, labels, directory, provenance in [
@@ -89,7 +96,7 @@ def run(args):
     reference, _ = replay(controls, current_scores(controls), labels, manifest['baseline_threshold'])
     diagnostics['long_controls'] = dict(candidate=candidate, current_stgcn=reference)
     write_json(args.out/'comparison.json', dict(selected=choice, diagnostics=diagnostics,
-        evaluation='Repeated diagnostic datasets; unavailable-past masking and pose fusion selected on UBI development only',
+        evaluation='Repeated diagnostic datasets; model and threshold selected on source-separated UBI development only',
         locked_test_sources_used=0))
     for name, results in diagnostics.items():
         print(name, {key: value for key, value in results['candidate'].items() if key != 'sources'}, flush=True)

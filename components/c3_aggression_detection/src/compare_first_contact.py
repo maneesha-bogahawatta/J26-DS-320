@@ -116,21 +116,23 @@ def control_sources(locked, locked_hash, indices):
     return rows, entries, labels
 
 
-def replay(contexts, predictions, labels, threshold):
+def replay(contexts, predictions, labels, threshold, *, policy_config=None, scene_identity=False):
     results, timeline, leads = [], [], []
     for context, values in zip(contexts, predictions, strict=True):
         source = context['video_id']
         label = labels[source]
         contact = label['contact_s']
-        policy = CausalDecision((threshold, 1.000001))
+        policy = CausalDecision((threshold, 1.000001), **(policy_config or {}))
         emitted = []
         for row, value in zip(context['records'], values, strict=True):
             t = row['t_s']
-            _, _, alert = policy.update(t, (value, 0.) if value is not None else None, value is not None,
-                row['segment_id'], row.get('ids', []))
+            status, smoothed, alert = policy.update(t, (value, 0.) if value is not None else None, value is not None,
+                row['segment_id'], None if scene_identity else row.get('ids', []))
             if alert:
                 emitted.append(t)
-            timeline.append(dict(source=source, kind=label['kind'], t_s=t, score=value, warning=alert))
+            timeline.append(dict(source=source, kind=label['kind'], t_s=t, score=value, warning=alert,
+                smoothed_score=float(smoothed[0]) if smoothed is not None else None, status=status,
+                identity_reset=policy.audit['identity_reset'], suppression=policy.audit['notification_suppression_reason']))
         nominal = [contact-t for t in emitted if 1.-1e-6 <= contact-t <= 3.+1e-6] if contact is not None else []
         # Conservative sensitivity check for uncertain 0/1-based frame indexing.
         safe = [lead for lead in nominal if 1.+label['frame_interval_s'] <= lead <= 3.-label['frame_interval_s']]

@@ -21,11 +21,14 @@ from src.incident_events import build_incidents, utc_timestamp
 
 
 class CausalDecision:
-    def __init__(self, thresholds, alpha=.5, cooldown_s=5.):
+    def __init__(self, thresholds, alpha=.5, cooldown_s=5., confirmation_window=3, minimum_hits=2):
         if len(thresholds) != 2 or not np.isfinite(thresholds).all() or not 0 < alpha <= 1 or cooldown_s < 0:
             raise ValueError('Two finite thresholds, positive smoothing and nonnegative cooldown required')
         self.thresholds = thresholds; self.alpha = alpha
-        self.state = None; self.history = deque(maxlen=3); self.last_segment = None
+        if type(confirmation_window) is not int or type(minimum_hits) is not int or not 1 <= minimum_hits <= confirmation_window:
+            raise ValueError('Confirmation requires integer window and hit counts with 1 <= hits <= window')
+        self.minimum_hits = minimum_hits
+        self.state = None; self.history = deque(maxlen=confirmation_window); self.last_segment = None
         self.last_time = None; self.last_alert = -math.inf; self.previous = 'WARMUP'
         self.cooldown_s = cooldown_s; self.last_by_kind = {}; self.pending = None; self.audit = {}
         self.last_identity = None
@@ -51,7 +54,7 @@ class CausalDecision:
         self.state = values if self.state is None else self.alpha*values+(1-self.alpha)*self.state
         self.history.append(self.state >= self.thresholds)
         hits = np.asarray(self.history).sum(0)
-        confirmed = hits >= 2 if len(self.history) == 3 else np.zeros(2, bool)
+        confirmed = hits >= self.minimum_hits if len(self.history) == self.history.maxlen else np.zeros(2, bool)
         status = 'WEAK_ACTIVE_FIGHT_ALERT' if confirmed[1] else ('WEAK_ONSET_WITHIN_3S_ALERT' if confirmed[0] else 'BELOW_SELECTED_THRESHOLDS')
         candidate = status.endswith('_ALERT')
         if candidate and status != self.previous:

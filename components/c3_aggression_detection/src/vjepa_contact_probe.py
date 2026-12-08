@@ -27,7 +27,22 @@ def load_features(context, directory, receipt):
     return indices, values
 
 
-def fitted_head(fit, directory, receipt, *, feature_loader=load_features, rank_weight=0.):
+def hard_negative_weights(weights, targets, groups, probabilities, strength):
+    """Emphasize fitting-only hard negatives, preserving every source/class mass."""
+    if strength < 0 or not torch.isfinite(probabilities).all():
+        raise ValueError('Hard-negative strength and fitting scores must be valid')
+    updated = weights.clone()
+    for group in sorted(set(groups)):
+        mask = torch.tensor([source == group for source in groups]) & (targets == 0)
+        if mask.any():
+            mass = weights[mask].sum()
+            updated[mask] *= 1. + strength*probabilities[mask].detach().square()
+            updated[mask] *= mass/updated[mask].sum()
+    return updated
+
+
+def fitted_head(fit, directory, receipt, *, feature_loader=load_features, rank_weight=0.,
+                hard_negative_strength=0., penalty=.1):
     samples = []
     for context in fit:
         indices, values = feature_loader(context, directory, receipt)
@@ -54,7 +69,13 @@ def fitted_head(fit, directory, receipt, *, feature_loader=load_features, rank_w
                 pairs.append((positive, negative))
         if not pairs:
             raise ValueError('Ranking requires fitting sources with both earlier and near-onset samples')
-    fit_readout(head, features, targets, weights, pairs, penalty=.1, rank_weight=rank_weight)
+    fit_readout(head, features, targets, weights, pairs, penalty=penalty, rank_weight=rank_weight)
+    if hard_negative_strength:
+        with torch.inference_mode():
+            probabilities = head(features).sigmoid()
+        weights = hard_negative_weights(weights, targets, [group for group, _, _ in samples],
+            probabilities, hard_negative_strength)
+        fit_readout(head, features, targets, weights, pairs, penalty=penalty, rank_weight=rank_weight)
     return head, dict(positive=int(targets.sum()), negative=int((1-targets).sum()))
 
 
