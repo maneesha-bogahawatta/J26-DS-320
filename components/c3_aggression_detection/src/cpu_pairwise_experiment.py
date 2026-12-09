@@ -49,6 +49,9 @@ def diagnose_trials(args):
             raise ValueError('Diagnostic inputs must be authenticated and separate from fitting/development')
         validate_control_sources(payload['contexts'], payload['external_labels'], rows)
         cohorts.append((name, payload['contexts'], payload['external_labels'], directory, receipt))
+    destination = getattr(args, 'diagnostics_out', None) or args.out
+    if destination != args.out:
+        destination.mkdir(parents=True, exist_ok=False)
     diagnostics = {}
     for name, contexts, labels, directory, receipt in cohorts:
         reports = {}
@@ -64,13 +67,27 @@ def diagnose_trials(args):
             report, timeline = replay(contexts, forecasts(contexts, head, directory, receipt,
                 feature_loader=loader), labels, frozen['threshold'])
             reports[trial] = report
-            write_csv(args.out/f'{name}_{trial}_scores.csv', timeline)
+            write_csv(destination/f'{name}_{trial}_scores.csv', timeline)
         diagnostics[name] = reports
         print(name, {trial: dict(hits=r['contact_hits'], controls=r['negative_false_alarms'],
             off_window=r['off_window_warnings']) for trial, r in reports.items()}, flush=True)
-    write_json(args.out/'trial_diagnostics.json', dict(diagnostics=diagnostics,
+    write_json(destination/'trial_diagnostics.json', dict(diagnostics=diagnostics,
         interpretation='Previously inspected diagnostic cohorts; all thresholds frozen on UBI development; no external model selection',
         default_checkpoint_changed=False, test_sources_used=0))
+
+
+def execute(args):
+    if getattr(args, 'diagnose_only', False):
+        diagnose_trials(args)
+        return
+    write_json(args.out.with_suffix('.plan.json'), dict(experiments=EXPERIMENTS,
+        selection='Existing source-separated UBI development only; prior alarm budgets and tie rules unchanged',
+        input_manifest_sha256=sha256(args.manifest), encoder_receipt_sha256=sha256(args.features/'encoding.json'),
+        all_frozen_trials_replayed=True, diagnostics_used_for_selection=False,
+        test_sources_used=0, interpretation='Publisher weak onset proxies; no verified threatening cues added'))
+    args.save_trials = True
+    run(args, experiments=EXPERIMENTS)
+    diagnose_trials(args)
 
 
 if __name__ == '__main__':
@@ -79,14 +96,8 @@ if __name__ == '__main__':
             'extra-control-manifest', 'extra-control-features', 'out'):
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--locked', type=Path, default=Path('data/foundation/v1/ubi_locked.csv'))
+    parser.add_argument('--diagnose-only', action='store_true', help='Replay saved heads without fitting or threshold selection')
+    parser.add_argument('--diagnostics-out', type=Path, help='Fresh directory for replay reports; saved heads stay under --out')
     args = parser.parse_args()
-    # A sibling plan is immutable and written before any fitting or diagnostics.
-    write_json(args.out.with_suffix('.plan.json'), dict(experiments=EXPERIMENTS,
-        selection='Existing source-separated UBI development only; prior alarm budgets and tie rules unchanged',
-        input_manifest_sha256=sha256(args.manifest), encoder_receipt_sha256=sha256(args.features/'encoding.json'),
-        all_frozen_trials_replayed=True, diagnostics_used_for_selection=False,
-        test_sources_used=0, interpretation='Publisher weak onset proxies; no verified threatening cues added'))
     torch.set_num_threads(2)
-    args.save_trials = True
-    run(args, experiments=EXPERIMENTS)
-    diagnose_trials(args)
+    execute(args)
