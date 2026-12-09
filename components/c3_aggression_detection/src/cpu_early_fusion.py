@@ -63,6 +63,13 @@ def run(args, *, experiments=None):
         models[mode] = (head, threshold)
         development[mode] = dict(counts=counts, threshold=threshold, results=selected,
             specification=specification)
+        if getattr(args, 'save_trials', False):
+            trials = args.out/'trials'
+            trials.mkdir(exist_ok=True)
+            with (trials/f'{mode}.pt').open('xb') as stream:
+                torch.save(dict(schema='c3_cpu_fusion_v1', mode=mode, threshold=threshold,
+                    state=head.state_dict(), input_sha256=sha256(args.manifest), encoding=receipt,
+                    specification=specification), stream)
         print('development', mode, 'hits', selected['contact_hits'], 'false alarms',
             selected['negative_false_alarms'], 'off-window', selected['off_window_warnings'], flush=True)
     # Select solely on development events, then freeze before any diagnostic replay.

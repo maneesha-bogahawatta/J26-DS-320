@@ -48,12 +48,27 @@ def prepare(args):
         key = video_id(item['video'])
         if key in groups:
             excluded.add(groups[key])
+    excluded_inputs = {}
+    for path in getattr(args, 'exclude_manifest', []):
+        data = json.loads(path.read_text())
+        if data.get('locked_manifest_sha256') != locked_hash:
+            raise ValueError('Additional exclusion manifest has different split provenance')
+        excluded.update(context['group'] for context in data['contexts'])
+        excluded_inputs[str(path)] = sha256(path)
+    for path in getattr(args, 'exclude_index', []):
+        data = json.loads(path.read_text())
+        if data.get('locked_manifest_sha256') != locked_hash or any(key not in groups for key in data['entries']):
+            raise ValueError('Additional exclusion index has different source provenance')
+        excluded.update(groups[key] for key in data['entries'])
+        excluded_inputs[str(path)] = sha256(path)
     jobs = choose_sources(all_rows, excluded, args.sources, args.seconds)
 
     args.out.mkdir(parents=True, exist_ok=True)
     model, current = baseline(args.locked, args.checkpoint, args.pose_model)
     write_json(args.out/'control_roster.json', dict(sampling='One center window per unused UBI val source group in stable hash order',
         previous_manifest_sha256=sha256(args.previous), previous_control_sha256=sha256(args.previous_controls),
+        additional_exclusion_hashes=excluded_inputs,
+        frozen_policies={str(path): sha256(path) for path in getattr(args, 'policy', [])},
         windows=[dict(source=row['video_id'], group=row['leakage_group'], start_s=start, end_s=end)
             for row, start, end in jobs]))
     rows, entries = {}, {}
@@ -93,6 +108,9 @@ if __name__ == '__main__':
     parser.add_argument('--pose-model', type=Path, default=Path(POSE_MODEL))
     parser.add_argument('--sources', type=int, default=12)
     parser.add_argument('--seconds', type=float, default=40.)
+    parser.add_argument('--exclude-manifest', type=Path, action='append', default=[])
+    parser.add_argument('--exclude-index', type=Path, action='append', default=[])
+    parser.add_argument('--policy', type=Path, action='append', default=[])
     args = parser.parse_args()
     if args.sources <= 0 or not math.isfinite(args.seconds) or args.seconds < 8.:
         parser.error('Specify a positive source count and a finite window length of at least eight seconds')

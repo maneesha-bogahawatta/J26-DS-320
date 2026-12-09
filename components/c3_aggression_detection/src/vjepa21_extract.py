@@ -2,7 +2,7 @@
 
 import argparse
 from contextlib import nullcontext
-from hashlib import file_digest
+from hashlib import file_digest, sha256 as hash_bytes
 import json
 from pathlib import Path
 import shutil
@@ -57,11 +57,13 @@ def decode_frame(raw, offsets, index):
 
 
 @torch.inference_mode()
-def encode(model, processor, path, batch_size, device):
+def encode(model, processor, path, batch_size, device, selected=None):
     with np.load(path, allow_pickle=False) as data:
         raw, offsets, windows, indices = (data[k] for k in ('jpeg', 'offsets', 'clip_frames', 'decision_indices'))
     if len(windows) != len(indices) or windows.shape != (len(indices), 8):
         raise ValueError('Unexpected eight-frame cutoff matrix')
+    if selected is not None:
+        windows, indices = windows[selected], indices[selected]
     if not len(indices):
         return indices, np.empty((0, model.embed_dim), np.float32)
     frames = np.stack([decode_frame(raw, offsets, frame) for frame in range(len(offsets)-1)])
@@ -78,6 +80,25 @@ def encode(model, processor, path, batch_size, device):
     if not np.isfinite(features).all():
         raise ValueError('V-JEPA returned nonfinite features')
     return indices, features
+
+
+def window_hashes(path):
+    with np.load(path, allow_pickle=False) as data:
+        raw, offsets, windows, indices = (data[k] for k in ('jpeg', 'offsets', 'clip_frames', 'decision_indices'))
+    hashes = [hash_bytes(raw[offsets[i]:offsets[i+1]].tobytes()).digest() for i in range(len(offsets)-1)]
+    return indices, [hash_bytes(b''.join(hashes[int(i)] for i in window)).digest() for window in windows]
+
+
+def matched_windows(new_path, old_path, old_indices):
+    new_indices, new_hashes = window_hashes(new_path)
+    previous_indices, previous_hashes = window_hashes(old_path)
+    if not np.array_equal(previous_indices, old_indices):
+        raise ValueError('Reusable feature positions differ from the authenticated old image windows')
+    old = {int(index): (position, fingerprint) for position, (index, fingerprint)
+        in enumerate(zip(previous_indices, previous_hashes, strict=True))}
+    return new_indices, {position: old[int(index)][0] for position, (index, fingerprint)
+        in enumerate(zip(new_indices, new_hashes, strict=True))
+        if int(index) in old and old[int(index)][1] == fingerprint}
 
 
 def main(args):
@@ -97,9 +118,12 @@ def main(args):
     reuse = json.loads((args.reuse/'encoding.json').read_text()) if args.reuse else {}
     if reuse and any(reuse.get(key) != value for key, value in configuration.items()):
         raise ValueError('Embeddings from a different encoder, device or preprocessing cannot be reused')
+    if args.reuse_inputs and (not reuse or sha256(args.reuse_inputs/'benchmark.json') != reuse['input_manifest_sha256']):
+        raise ValueError('Partial reuse requires the exact original input bundle')
     model, processor = load_encoder(args.repo, args.weights, args.device, args.crop_size)
     features = {}
     inputs_hashes = {}
+    reused_decisions = {}
     for context in manifest['contexts']:
         key = context['video_id']
         image_path = args.inputs/'rgb'/f'{key}.npz'
@@ -113,6 +137,27 @@ def main(args):
                 raise ValueError(f'Reusable embeddings changed: {key}')
             shutil.copyfile(old, dest)
             print(f'{key}: reused exact-input embeddings', flush=True)
+        elif args.reuse_inputs and key in reuse.get('embeddings_sha256', {}):
+            old = args.reuse/f'{key}.npz'
+            old_rgb = args.reuse_inputs/'rgb'/f'{key}.npz'
+            if sha256(old) != reuse['embeddings_sha256'][key] or sha256(old_rgb) != reuse['rgb_sha256'][key]:
+                raise ValueError('Original partial-reuse feature or image archive changed')
+            with np.load(old, allow_pickle=False) as data:
+                old_indices, old_matrix = data['indices'], data['embeddings']
+            indices, matching = matched_windows(image_path, old_rgb, old_indices)
+            missing = [i for i in range(len(indices)) if i not in matching]
+            _, fresh = encode(model, processor, image_path, args.batch_size, args.device,
+                selected=np.asarray(missing, np.int64))
+            matrix = np.empty((len(indices), old_matrix.shape[1]), np.float32)
+            if matching:
+                matrix[list(matching)] = old_matrix[list(matching.values())]
+            matrix[missing] = fresh
+            if not np.isfinite(matrix).all():
+                raise ValueError('Nonfinite partial-reuse output')
+            with dest.open('xb') as stream:
+                np.savez(stream, indices=indices, embeddings=matrix)
+            reused_decisions[key] = len(matching)
+            print(f'{key}: {len(missing)} new / {len(matching)} exact-window reused embeddings', flush=True)
         else:
             indices, matrix = encode(model, processor, image_path, args.batch_size, args.device)
             with dest.open('xb') as stream:
@@ -121,6 +166,8 @@ def main(args):
         features[key] = sha256(dest)
     receipt = dict(configuration, input_manifest_sha256=sha256(payload), embeddings_sha256=features,
         rgb_sha256=inputs_hashes, elapsed_s=round(time.monotonic()-started, 2))
+    if args.reuse_inputs:
+        receipt.update(reused_decisions=reused_decisions, reuse_receipt_sha256=sha256(args.reuse/'encoding.json'))
     (args.out/'encoding.json').write_text(json.dumps(receipt, sort_keys=True, indent=2), encoding='utf-8')
 
 
@@ -134,5 +181,6 @@ if __name__ == '__main__':
     parser.add_argument('--device', choices=('cuda', 'cpu'), default='cuda')
     parser.add_argument('--crop-size', type=int, choices=(128, 384), default=384)
     parser.add_argument('--reuse', type=Path)
+    parser.add_argument('--reuse-inputs', type=Path)
     torch.set_num_threads(4)
     main(parser.parse_args())

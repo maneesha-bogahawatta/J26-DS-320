@@ -2,7 +2,9 @@
 
 import argparse
 from collections import Counter
+from collections import defaultdict
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -58,16 +60,39 @@ def domain_balanced_weights(weights, targets, groups, domain_group, domain_share
     return result
 
 
+def temporal_ranking_pairs(labels, timeline):
+    """Pair near-onset examples only with earlier negatives from the same scene/context."""
+    if len(labels) != len(timeline) or any(not math.isfinite(t) for _, _, t in timeline):
+        raise ValueError('Ranking requires matching, finite source timelines')
+    contexts = defaultdict(list)
+    for index, (source, scene, t) in enumerate(timeline):
+        contexts[source, scene].append(index)
+    pairs = []
+    for indices in contexts.values():
+        positive = [i for i in indices if labels[i] == 1]
+        if not positive:
+            continue
+        first_near = min(timeline[i][2] for i in positive)
+        earlier = [i for i in indices if labels[i] == 0 and timeline[i][2] < first_near]
+        if earlier:
+            pairs.append((positive, earlier))
+    return pairs
+
+
 def fitted_head(fit, directory, receipt, *, feature_loader=load_features, rank_weight=0.,
                 hard_negative_strength=0., penalty=.1, domain_group=None, domain_share=None,
-                negative_domain_prefix=None, negative_domain_share=None):
-    samples = []
+                negative_domain_prefix=None, negative_domain_share=None,
+                pairwise_ranking=False, rank_margin=0.):
+    samples, timeline = [], []
     for context in fit:
         indices, values = feature_loader(context, directory, receipt)
         for index, features in zip(indices, values, strict=True):
             label = context['records'][index]['train_target']
             if label in (0, 1):
                 samples.append((context['group'], label, features))
+                if pairwise_ranking:
+                    row = context['records'][index]
+                    timeline.append((context['video_id'], row['segment_id'], float(row['t_s'])))
     if {label for _, label, _ in samples} != {0, 1}:
         raise ValueError('Published UBI weak onset fitting requires both labels')
     strata = Counter((group, label) for group, label, _ in samples)
@@ -94,20 +119,24 @@ def fitted_head(fit, directory, receipt, *, feature_loader=load_features, rank_w
     head.scale.copy_(features.std(0, correction=0).clamp_min(.01))
     pairs = []
     if rank_weight:
-        for group in sorted({group for group, _, _ in samples}):
-            positive = [i for i, (source, label, _) in enumerate(samples) if source == group and label == 1]
-            negative = [i for i, (source, label, _) in enumerate(samples) if source == group and label == 0]
-            if positive and negative:
-                pairs.append((positive, negative))
+        if pairwise_ranking:
+            pairs = temporal_ranking_pairs([label for _, label, _ in samples], timeline)
+        else:
+            for group in sorted({group for group, _, _ in samples}):
+                positive = [i for i, (source, label, _) in enumerate(samples) if source == group and label == 1]
+                negative = [i for i, (source, label, _) in enumerate(samples) if source == group and label == 0]
+                if positive and negative:
+                    pairs.append((positive, negative))
         if not pairs:
             raise ValueError('Ranking requires fitting sources with both earlier and near-onset samples')
-    fit_readout(head, features, targets, weights, pairs, penalty=penalty, rank_weight=rank_weight)
+    ranking = dict(pairwise_ranking=True, rank_margin=rank_margin) if pairwise_ranking else {}
+    fit_readout(head, features, targets, weights, pairs, penalty=penalty, rank_weight=rank_weight, **ranking)
     if hard_negative_strength:
         with torch.inference_mode():
             probabilities = head(features).sigmoid()
         weights = hard_negative_weights(weights, targets, [group for group, _, _ in samples],
             probabilities, hard_negative_strength)
-        fit_readout(head, features, targets, weights, pairs, penalty=penalty, rank_weight=rank_weight)
+        fit_readout(head, features, targets, weights, pairs, penalty=penalty, rank_weight=rank_weight, **ranking)
     return head, dict(positive=int(targets.sum()), negative=int((1-targets).sum()))
 
 

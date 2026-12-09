@@ -136,13 +136,21 @@ def training_arrays(fit):
     return torch.tensor(np.stack(features)), torch.tensor(targets, dtype=torch.float32), torch.tensor(weights), pair_indices
 
 
-def fit_readout(model, features, labels, weights, pair_indices, penalty, rank_weight):
+def fit_readout(model, features, labels, weights, pair_indices, penalty, rank_weight,
+                pairwise_ranking=False, rank_margin=0.):
     with torch.no_grad():
         model.readout.weight.zero_()
         model.readout.bias.zero_()
     normalized = model.normalized_features(features)
-    deltas = [normalized[near].mean(0)-normalized[earlier].mean(0) for near, earlier in pair_indices]
-    deltas = torch.stack(deltas) if deltas else None
+    rank_weights = None
+    if pairwise_ranking and pair_indices:
+        deltas = [(normalized[near, None]-normalized[earlier][None]).reshape(-1, normalized.shape[1])
+            for near, earlier in pair_indices]
+        rank_weights = torch.cat([torch.full((len(delta),), 1./(len(deltas)*len(delta))) for delta in deltas])
+        deltas = torch.cat(deltas)
+    else:
+        deltas = [normalized[near].mean(0)-normalized[earlier].mean(0) for near, earlier in pair_indices]
+        deltas = torch.stack(deltas) if deltas else None
     optimizer = torch.optim.LBFGS(model.readout.parameters(), max_iter=65, line_search_fn='strong_wolfe')
 
     def closure():
@@ -151,7 +159,8 @@ def fit_readout(model, features, labels, weights, pair_indices, penalty, rank_we
         loss = (F.binary_cross_entropy_with_logits(logits, labels, reduction='none')*weights).sum()
         loss = loss + penalty*model.readout.weight.square().sum()/2.
         if rank_weight and deltas is not None:
-            loss = loss + rank_weight*F.softplus(-(deltas@model.readout.weight.T)).mean()
+            ranked = F.softplus(rank_margin-(deltas@model.readout.weight.T)).squeeze(1)
+            loss = loss + rank_weight*((ranked*rank_weights).sum() if rank_weights is not None else ranked.mean())
         loss.backward()
         return loss
 
