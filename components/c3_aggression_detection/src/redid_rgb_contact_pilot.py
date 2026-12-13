@@ -113,7 +113,7 @@ def first_warning_audit(summary):
 
 
 def run(out, dance_hard_negative=False, *, augment=None, hard_negative_strength=0.,
-        experiment=None, extra_features=None):
+        experiment=None, extra_features=None, fit_only=False):
     manifest = json.loads(SOURCE.read_text())
     receipt = json.loads((EMBEDDINGS/'encoding.json').read_text())
     if receipt['input_manifest_sha256'] != sha256(SOURCE):
@@ -175,12 +175,17 @@ def run(out, dance_hard_negative=False, *, augment=None, hard_negative_strength=
             raise ValueError('Expected four distinct publisher dancing source groups')
         fit.extend(prepared_context(c, None) for c in dancing[:2])
         dance_holdout = dancing[2:]
-    def loader(context, directory, provenance):
+    def original_loader(context, directory, provenance):
         if extra_features is not None and context['video_id'] in extra_features:
             return extra_features[context['video_id']]
         if context['video_id'].startswith('dancing_'):
             return features_for(context, DANCING_ROOT/'features', dance_receipt, pose=False)
         return features_for(context, directory, provenance, pose=False)
+    def loader(context, directory, provenance):
+        result = original_loader(context, directory, provenance)
+        if experiment is not None and hasattr(experiment, 'transform'):
+            return experiment.transform(context, *result)
+        return result
     extra = None
     if augment is not None:
         extra = augment(fit, manifest, receipt, training, groups[0] | groups[1] | eval_groups |
@@ -214,6 +219,10 @@ def run(out, dance_hard_negative=False, *, augment=None, hard_negative_strength=
                         threshold=threshold, source_manifest_sha256=sha256(SOURCE),
                         embedding_receipt_sha256=sha256(EMBEDDINGS/'encoding.json'),
                         fit_ids=[c['video_id'] for c in fit], dev_ids=[c['video_id'] for c in dev]), stream)
+    if fit_only:
+        write_json(out/'fit.json', dict(fit_counts=counts, development=first_warning_audit(choice[4]),
+            label_status=status, locked_test_used=False, full_replays_executed=False))
+        return
     results = {}
     for name, root, contexts, encoding in full:
         run_labels = {c['video_id']: labels.get(c['video_id'],

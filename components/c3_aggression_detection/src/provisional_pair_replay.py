@@ -12,7 +12,7 @@ def read(path):
     return json.loads(path.read_text())
 
 
-def run(out, fresh, candidate='v2', restore=None, added=()):
+def run(out, fresh, candidate='v2', restore=None, added=(), transform=None):
     reference = read(p.EMBEDDINGS/'encoding.json')
     report = {}
     for version in ('v1', candidate):
@@ -62,8 +62,10 @@ def run(out, fresh, candidate='v2', restore=None, added=()):
                 if sum(t is not None for t in endpoints.values()) != 1:
                     raise ValueError('Expected one weak onset')
             labels = {k:dict(contact_s=endpoints[k], kind=name, frame_interval_s=0.) for k in sources}
-            scores = p.forecasts(contexts, head, folder/'features', enc,
-                feature_loader=lambda c,d,r: p.features_for(c,d,r,pose=False))
+            def loader(c,d,r):
+                result = p.features_for(c,d,r,pose=False)
+                return transform(c,*result) if transform and version != 'v1' else result
+            scores = p.forecasts(contexts, head, folder/'features', enc,feature_loader=loader)
             replay, _ = p.replay(contexts, scores, labels, model['threshold'], scene_identity=True)
             result[name] = dict(summary=timing(replay['sources']), first=p.first_warning_audit(replay),
                                 sources=replay['sources'])
