@@ -52,10 +52,12 @@ def order(key):
     return hashlib.sha256(('c3-redid-contact-rgb-v1:'+key).encode()).hexdigest()
 
 
-def threshold_on_dev(contexts, scores, labels, baseline_threshold):
+def threshold_on_dev(contexts, scores, labels, baseline_threshold, *, limits=None):
     reference, _ = replay(contexts, current_scores(contexts), labels, baseline_threshold,
                           scene_identity=True)
     choices = []
+    if limits is not None:
+        reference = {**reference, **limits}
     for value in (*np.linspace(.05, .95, 91), 1.000001):
         report, _ = replay(contexts, scores, labels, float(value), scene_identity=True)
         if (report['negative_false_alarms'] <= reference['negative_false_alarms']
@@ -110,7 +112,8 @@ def first_warning_audit(summary):
                 late=sum(r['late'] for r in outcomes), sources=outcomes)
 
 
-def run(out, dance_hard_negative=False, *, augment=None, hard_negative_strength=0.):
+def run(out, dance_hard_negative=False, *, augment=None, hard_negative_strength=0.,
+        experiment=None, extra_features=None):
     manifest = json.loads(SOURCE.read_text())
     receipt = json.loads((EMBEDDINGS/'encoding.json').read_text())
     if receipt['input_manifest_sha256'] != sha256(SOURCE):
@@ -173,6 +176,8 @@ def run(out, dance_hard_negative=False, *, augment=None, hard_negative_strength=
         fit.extend(prepared_context(c, None) for c in dancing[:2])
         dance_holdout = dancing[2:]
     def loader(context, directory, provenance):
+        if extra_features is not None and context['video_id'] in extra_features:
+            return extra_features[context['video_id']]
         if context['video_id'].startswith('dancing_'):
             return features_for(context, DANCING_ROOT/'features', dance_receipt, pose=False)
         return features_for(context, directory, provenance, pose=False)
@@ -180,15 +185,22 @@ def run(out, dance_hard_negative=False, *, augment=None, hard_negative_strength=
     if augment is not None:
         extra = augment(fit, manifest, receipt, training, groups[0] | groups[1] | eval_groups |
                         {c['group'] for c in fit + dance_holdout})
-    head, counts = fitted_head(fit, EMBEDDINGS, receipt, feature_loader=loader,
+    if experiment is not None:
+        head, counts = experiment.fit(fit, EMBEDDINGS, receipt, loader)
+    else:
+        head, counts = fitted_head(fit, EMBEDDINGS, receipt, feature_loader=loader,
                                hard_negative_strength=hard_negative_strength,
                                penalty=1., rank_weight=.5, pairwise_ranking=True,
                                negative_domain_prefix='dancing_' if dance_hard_negative else None,
                                negative_domain_share=.25 if dance_hard_negative else None)
     baseline_threshold = torch.load(BASELINE, weights_only=True, map_location='cpu')['thresholds'][0]
     dev_labels = {c['video_id']: labels[c['video_id']] for c in dev}
+    if experiment is not None and hasattr(experiment, 'select'):
+        head, counts['development_screen'] = experiment.select(
+            head, dev, dev_labels, baseline_threshold, loader, receipt)
     dev_scores = forecasts(dev, head, EMBEDDINGS, receipt, feature_loader=loader)
-    choice, reference = threshold_on_dev(dev, dev_scores, dev_labels, baseline_threshold)
+    choice, reference = threshold_on_dev(dev, dev_scores, dev_labels, baseline_threshold,
+        limits=experiment.limits if experiment else None)
     threshold = choice[3]
     change_choice = change_threshold(dev, causal_change(dev, dev_scores), dev_labels, reference)
     change_limit = change_choice[3]
@@ -197,7 +209,8 @@ def run(out, dance_hard_negative=False, *, augment=None, hard_negative_strength=
         write_json(out/'provisional.json', extra)
     status = 'ai_provisional_plus_contact' if extra is not None else 'publisher_first_contact_no_verified_precursor_cues'
     with (out/'experimental_head.pt').open('xb') as stream:
-        torch.save(dict(schema='c3_exploratory_redid_contact_rgb_v1', state=head.state_dict(), label_status=status,
+        torch.save(dict(schema=experiment.schema if experiment else 'c3_exploratory_redid_contact_rgb_v1',
+                        state=head.state_dict(), label_status=status,
                         threshold=threshold, source_manifest_sha256=sha256(SOURCE),
                         embedding_receipt_sha256=sha256(EMBEDDINGS/'encoding.json'),
                         fit_ids=[c['video_id'] for c in fit], dev_ids=[c['video_id'] for c in dev]), stream)
@@ -227,7 +240,7 @@ def run(out, dance_hard_negative=False, *, augment=None, hard_negative_strength=
                                  feature_loader=loader)
         dancing_result, _ = replay(dance_holdout, dance_scores, dance_labels, threshold,
                                    scene_identity=True)
-    write_json(out/'results.json', dict(schema='c3_redid_rgb_contact_pilot_v1',
+    write_json(out/'results.json', dict(schema=experiment.schema if experiment else 'c3_redid_rgb_contact_pilot_v1',
         label_status=status,
         independence='reused_previously_inspected_diagnostics_not_final_test',
         locked_test_used=False, default_model_changed=False,

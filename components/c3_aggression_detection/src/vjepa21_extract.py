@@ -30,6 +30,10 @@ def load_encoder(repo, weights, device, crop_size):
     # This file must run by path in its own process. The upstream checkout
     # and the Component 03 repository both use a package named `src`.
     component_root = Path(__file__).resolve().parents[1]
+    # Embedded Windows Python ignores PYTHONPATH when using python311._pth.
+    deps = component_root/'outputs/first_contact_full_v1/vjepa_deps'
+    if sys.flags.isolated and repo.resolve() == deps.parent/'meta_vjepa2' and deps.is_dir():
+        sys.path.insert(0, str(deps))
     sys.path[:] = [entry for entry in sys.path if Path(entry or '.').resolve() != component_root]
     sys.path.insert(0, str(repo.resolve()))
     from src.hub.backbones import _clean_backbone_key, vjepa2_1_vit_base_384
