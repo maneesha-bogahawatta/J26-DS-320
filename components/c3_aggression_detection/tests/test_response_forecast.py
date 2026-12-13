@@ -228,9 +228,24 @@ class ResponseEvaluationTests(unittest.TestCase):
         rows = [dict(source_id='a', source_group='parent', review=review)]
         report = continuous_report(records, rows, .5)
         self.assertEqual(report['detected'], 1); self.assertEqual(len(warning_episodes(records, .5)), 1)
+        self.assertEqual(report['first_warning_detected'], 1)
+        self.assertEqual(report['first_warning_recall'], 1.)
         for r in records: r['valid_pose'] = False; r['risk_scores'] = None
         missed = continuous_report(records, rows, .5)
         self.assertEqual(missed['events'], 1); self.assertEqual(missed['detected'], 0)
+        self.assertEqual(missed['first_warning_detected'], 0)
+
+    def test_repeated_warning_does_not_count_as_timely_first_warning(self):
+        records = self.recording()
+        for row in records:
+            high = .6 <= row['t_s'] <= 1.6 or 6.4 <= row['t_s'] <= 7.6
+            row['risk_scores'][2] = .9 if high else .1
+        rows = [dict(source_id='a', source_group='parent',
+            review=dict(contact_s=9., contact_state='confirmed_visible', coverage_s=[[0,10]]))]
+        report = continuous_report(records, rows, .5)
+        self.assertEqual(report['detected'], 1)
+        self.assertEqual(report['first_warning_detected'], 0)
+        self.assertEqual(report['premature_first_warnings'], 1)
 
     def test_threshold_budget_is_not_claimed_from_short_contexts(self):
         records = self.recording(); rows = [dict(source_id='a', source_group='parent',

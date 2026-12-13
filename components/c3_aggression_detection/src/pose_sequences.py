@@ -84,7 +84,8 @@ def load_cache(path):
     return arrays,metadata
 
 
-def extract_video(row, out_dir, weights='yolo11n-pose.pt', sample_fps=15., start=0., end=None, device='cpu', seed=42):
+def extract_video(row, out_dir, weights='yolo11n-pose.pt', sample_fps=15., start=0., end=None, device='cpu', seed=42,
+                  detection_confidence=.25, image_size=640):
     import os
     # Keep third-party settings inside the selected C3 cache directory.
     config_root=Path(out_dir).resolve()/'.ultralytics'
@@ -99,6 +100,10 @@ def extract_video(row, out_dir, weights='yolo11n-pose.pt', sample_fps=15., start
     from src.auto_annotate_precursors_v4 import SceneChangeGuard
     if not np.isfinite([sample_fps,start,*([end] if end is not None else [])]).all() or sample_fps<=0 or start<0 or (end is not None and end<=start):
         raise ValueError('Invalid sampling range')
+    if not np.isfinite(detection_confidence) or not 0 < detection_confidence <= 1:
+        raise ValueError('Detection confidence must be in (0,1]')
+    if type(image_size) is not int or image_size < 32 or image_size % 32:
+        raise ValueError('Image size must be a positive multiple of 32')
     weights = Path(weights).resolve()
     if not weights.is_file():
         raise FileNotFoundError('Provide existing local pose weights; implicit downloads are disabled')
@@ -111,6 +116,7 @@ def extract_video(row, out_dir, weights='yolo11n-pose.pt', sample_fps=15., start
     metadata = {'schema':CACHE_SCHEMA,'source_video':str(source),'video_id':row['video_id'],
                 'source_sha256':content_hash,'weights_sha256':sha256(weights),
                 'tracker_sha256':sha256(tracker),'sample_fps':sample_fps,'start_s':start,'requested_end_s':end,
+                'detector':{'confidence':detection_confidence,'image_size':image_size},
                 'seed':seed,'device':device,'preprocessing':config.metadata(),
                 'implementation_sha256':{name:sha256(Path(__file__).with_name(name)) for name in
                     ('pose_sequences.py','causal_pose.py','auto_annotate_precursors_v4.py')},
@@ -161,7 +167,7 @@ def extract_video(row, out_dir, weights='yolo11n-pose.pt', sample_fps=15., start
                 cut = scene.update(frame)
                 if cut:
                     model = YOLO(str(weights))
-                res = model.track(frame,persist=True,tracker=str(tracker),classes=[0],conf=.25,
+                res = model.track(frame,persist=True,tracker=str(tracker),classes=[0],conf=detection_confidence,imgsz=image_size,
                                   verbose=False,device=device)[0]
                 if res.boxes is not None and res.boxes.id is not None and res.keypoints is not None:
                     boxes = res.boxes.xyxy.cpu().numpy().astype(np.float32)
@@ -193,6 +199,8 @@ def main():
     p.add_argument('--limit',type=int,default=1,help='Default pilot=1; zero extracts all eligible sources')
     p.add_argument('--weights',default='yolo11n-pose.pt')
     p.add_argument('--sample-fps',type=float,default=15.)
+    p.add_argument('--detection-confidence',type=float,default=.25)
+    p.add_argument('--image-size',type=int,default=640)
     p.add_argument('--start',type=float,default=0.)
     p.add_argument('--end',type=float)
     p.add_argument('--device',default='cpu')
@@ -209,7 +217,8 @@ def main():
         p.error('No eligible source videos')
     entries={}
     for row in rows:
-        path,meta=extract_video(row,args.out_dir,args.weights,args.sample_fps,args.start,args.end,args.device)
+        path,meta=extract_video(row,args.out_dir,args.weights,args.sample_fps,args.start,args.end,args.device,
+                               detection_confidence=args.detection_confidence,image_size=args.image_size)
         entries[row['video_id']]={'path':str(path.resolve()),'cache_sha256':sha256(path),
                                   'source_sha256':meta['source_sha256']}
         print('CACHED',row['video_id'],path,flush=True)

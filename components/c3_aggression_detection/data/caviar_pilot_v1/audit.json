@@ -1,0 +1,188 @@
+{
+  "schema": "c3_caviar_pilot_audit_v1",
+  "label_status": "publisher_activity_state_not_first_contact",
+  "source_url": "https://groups.inf.ed.ac.uk/vision/DATASETS/CAVIAR/CAVIARDATA1/",
+  "locked_test_used": false,
+  "scenes": [
+    {
+      "scenario": "Fight_Chase",
+      "video_sha256": "f8cd06377f1b5e821cf6f397bf8caf0f8173e82f988947fe90a4e33c059f8f4f",
+      "xml_sha256": "2b5c07c9eaa668deba11304105ed935060b5fb3021e606820559884e4d6ebe25",
+      "fps": 25.0,
+      "video_frames": 437,
+      "xml_frames": 431,
+      "states": {
+        "joining": {
+          "first_frame": 284,
+          "last_frame": 296,
+          "frames": 13
+        },
+        "fighting": {
+          "first_frame": 297,
+          "last_frame": 366,
+          "frames": 70
+        }
+      },
+      "scored_range_s": [
+        6,
+        14
+      ],
+      "decisions": 40,
+      "usable_scores": 0,
+      "research_alerts": 0,
+      "incident_candidates": 0,
+      "extraction_seconds": 0.0,
+      "checkpoint_sha256": "954559460c10b85c25b532b5f7aa7d28edb141f38b308ebaeb199aca6c4d7820",
+      "fight_state_onset_s": 11.88,
+      "eligible_1_to_3_s_decisions": 10,
+      "usable_1_to_3_s_decisions": 0,
+      "research_alerts_1_to_3_s": 0
+    },
+    {
+      "scenario": "Fight_RunAway1",
+      "video_sha256": "b1eb7821318a2443445ee0c6dd6edb4dd9ebe06c110b52dce9252b9117931a55",
+      "xml_sha256": "865ea2178d149fefa5642022c0dafd6bbcd072e7a0e365148f38dcd4dc4292a3",
+      "fps": 25.0,
+      "video_frames": 556,
+      "xml_frames": 551,
+      "states": {
+        "joining": {
+          "first_frame": 240,
+          "last_frame": 318,
+          "frames": 79
+        },
+        "fighting": {
+          "first_frame": 319,
+          "last_frame": 379,
+          "frames": 61
+        }
+      },
+      "scored_range_s": [
+        6,
+        14
+      ],
+      "decisions": 40,
+      "usable_scores": 6,
+      "research_alerts": 0,
+      "incident_candidates": 0,
+      "extraction_seconds": 0.0,
+      "checkpoint_sha256": "954559460c10b85c25b532b5f7aa7d28edb141f38b308ebaeb199aca6c4d7820",
+      "fight_state_onset_s": 12.76,
+      "eligible_1_to_3_s_decisions": 10,
+      "usable_1_to_3_s_decisions": 2,
+      "research_alerts_1_to_3_s": 0
+    },
+    {
+      "scenario": "Fight_RunAway2",
+      "video_sha256": "a85016218359a2b9d771d2f2eabdbecf2d4c5e4b879b0a61bac43522c2aa0ce1",
+      "xml_sha256": "89151f39bc81b50c3eb701f5d02b7db62c6b9baa8dfcf903a9281aa6b9a14f66",
+      "fps": 25.0,
+      "video_frames": 558,
+      "xml_frames": 551,
+      "states": {
+        "joining": {
+          "first_frame": 233,
+          "last_frame": 276,
+          "frames": 44
+        },
+        "fighting": {
+          "first_frame": 277,
+          "last_frame": 405,
+          "frames": 129
+        }
+      },
+      "scored_range_s": [
+        5,
+        13
+      ],
+      "decisions": 40,
+      "usable_scores": 1,
+      "research_alerts": 0,
+      "incident_candidates": 0,
+      "extraction_seconds": 0.0,
+      "checkpoint_sha256": "954559460c10b85c25b532b5f7aa7d28edb141f38b308ebaeb199aca6c4d7820",
+      "fight_state_onset_s": 11.08,
+      "eligible_1_to_3_s_decisions": 10,
+      "usable_1_to_3_s_decisions": 1,
+      "research_alerts_1_to_3_s": 0
+    },
+    {
+      "scenario": "Fight_OneManDown",
+      "video_sha256": "79e5bb85695611ce73246678d87710b582d79767894247118a79dc9790bf0147",
+      "xml_sha256": "3788efb9b8d072facb7bebee107319754e7b4a1c510a2e0b65e84b394384c826",
+      "fps": 25.0,
+      "video_frames": 965,
+      "xml_frames": 959,
+      "states": {
+        "joining": {
+          "first_frame": 192,
+          "last_frame": 233,
+          "frames": 42
+        },
+        "fighting": {
+          "first_frame": 234,
+          "last_frame": 347,
+          "frames": 114
+        }
+      },
+      "scored_range_s": [
+        3,
+        11
+      ],
+      "decisions": 40,
+      "usable_scores": 10,
+      "research_alerts": 0,
+      "incident_candidates": 0,
+      "extraction_seconds": 0.0,
+      "checkpoint_sha256": "954559460c10b85c25b532b5f7aa7d28edb141f38b308ebaeb199aca6c4d7820",
+      "fight_state_onset_s": 9.36,
+      "eligible_1_to_3_s_decisions": 10,
+      "usable_1_to_3_s_decisions": 5,
+      "research_alerts_1_to_3_s": 0
+    },
+    {
+      "scenario": "Meet_WalkTogether1",
+      "video_sha256": "95969a486f39ffd7a9a0365db070aba89062ae78c021ef1afc7cabff5e9a6452",
+      "xml_sha256": "cb8cdb35b04c590503e25a5ef3b9fb96eedb90a9e3af3208caa3cbc35ae63092",
+      "fps": 25.0,
+      "video_frames": 714,
+      "xml_frames": 707,
+      "states": {
+        "joining": null,
+        "fighting": null
+      },
+      "scored_range_s": [
+        9,
+        17
+      ],
+      "decisions": 40,
+      "usable_scores": 11,
+      "research_alerts": 1,
+      "incident_candidates": 2,
+      "extraction_seconds": 11.016,
+      "checkpoint_sha256": "954559460c10b85c25b532b5f7aa7d28edb141f38b308ebaeb199aca6c4d7820"
+    },
+    {
+      "scenario": "Meet_WalkTogether2",
+      "video_sha256": "e7ac8ccbc4f268b4da68f6a698f5077a3f74a8f69e9f245f7e3b46443f280a91",
+      "xml_sha256": "a1d6b0b1daaeb78d573a268ff344e8eb56d9707bfca0c47df489a5d9c7d1a57d",
+      "fps": 25.0,
+      "video_frames": 832,
+      "xml_frames": 827,
+      "states": {
+        "joining": null,
+        "fighting": null
+      },
+      "scored_range_s": [
+        5,
+        13
+      ],
+      "decisions": 40,
+      "usable_scores": 2,
+      "research_alerts": 0,
+      "incident_candidates": 0,
+      "extraction_seconds": 11.25,
+      "checkpoint_sha256": "954559460c10b85c25b532b5f7aa7d28edb141f38b308ebaeb199aca6c4d7820"
+    }
+  ]
+}

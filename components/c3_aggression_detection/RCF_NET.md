@@ -36,7 +36,7 @@ whether the comparison was supported. Compare with the 48-frame history.
 Run commands from this component directory with the repository Python:
 
 ```powershell
-$RCFPython = (Resolve-Path '..\..\.venv\Scripts\python.exe').Path
+$RCFPython = (Resolve-Path '..\..\outputs\c3_cpu_runtime\python311\python.exe').Path
 & $RCFPython -B -m src.response_forecast --help
 & $RCFPython -B -m src.response_forecast prepare --pilot --out-dir outputs/rcf_review_pilot_v2
 ```

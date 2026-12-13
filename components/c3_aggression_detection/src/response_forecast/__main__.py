@@ -148,18 +148,19 @@ def evaluate(args):
         selection_sha256=sha256(args.selection), continuous=continuous, classification=classification_report(records),
         calibration_status='Report reliability and Brier on held-out data; internal temperature is not independent validation',
         model_seconds=sum(r['model_seconds'] for r in records), latency_scope='Model only; ASR/pose extraction excluded. No real-time claim.',
-        operational_alerts_enabled=False, targets=dict(minimum_early_event_recall=.6, maximum_false_warnings_per_hour=1., minimum_recall_gain=.1))
+        operational_alerts_enabled=False, targets=dict(metric='first_warning_recall',
+            minimum_early_event_recall=.6, maximum_false_warnings_per_hour=1., minimum_recall_gain=.1))
     if args.reference:
         reference = read_json(args.reference)
         if (reference['cohort_manifest_sha256'] != report['cohort_manifest_sha256'] or
                 reference['reviews_sha256'] != report['reviews_sha256'] or reference['role'] != role):
             raise ValueError('Reference must use the same cohort, reviews and evaluation role')
         report['paired_comparison'] = paired_bootstrap(continuous, reference['continuous'])
-    fph = continuous['false_warnings_per_hour']; recall = continuous['event_recall']
+    fph = continuous['false_warnings_per_hour']; recall = continuous['first_warning_recall']
     comparison = report.get('paired_comparison', {})
     report['research_targets_met'] = bool(role == 'final' and continuous['normal_hours'] >= 10 and
         fph is not None and fph <= 1 and recall is not None and recall >= .6 and
-        comparison.get('established_improvement') and comparison.get('event_recall_gain', 0) >= .1)
+        comparison.get('established_improvement') and comparison.get('first_warning_recall_gain', 0) >= .1)
     report['figures'] = research_figures(output, records)
     save_predictions(output, records); write_json(output/'evaluation.json', report); report_html(output, report)
     return report

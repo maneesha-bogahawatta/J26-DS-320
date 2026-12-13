@@ -105,6 +105,8 @@ def continuous_report(records, rows, threshold):
         warning_times = warning_episodes(source_records, threshold)
         contact = review['contact_s'] if review['contact_state'] == 'confirmed_visible' else None
         event = contact is not None
+        first_warning = warning_times[0] if warning_times else None
+        first_lead = contact-first_warning if event and first_warning is not None else None
         true_times = [t for t in warning_times if contact is not None and 1.-1e-8 <= contact-t <= 3.+1e-8]
         # Annotations define evaluation periods, never the inference decisions.
         false = [t for t in warning_times if covered(review['coverage_s'], t) and
@@ -113,6 +115,9 @@ def continuous_report(records, rows, threshold):
         hours = sum(b-a for a, b in review['coverage_s'])/3600 if normal else 0.
         per_source.append(dict(source_id=row['source_id'], source_group=row['source_group'], event=int(event),
             detected=int(bool(true_times)), lead_s=contact-min(true_times) if true_times else None,
+            first_warning_s=first_warning, first_warning_lead_s=first_lead,
+            first_warning_detected=int(first_lead is not None and 1.-1e-8 <= first_lead <= 3.+1e-8),
+            premature_first_warning=int(first_lead is not None and first_lead > 3.+1e-8),
             false_warnings=len(false), normal_false_warnings=len(false) if normal else 0,
             normal_hours=hours, warning_times_s=warning_times,
             late_warnings=sum(contact is not None and 0 <= contact-t < 1. for t in warning_times),
@@ -124,7 +129,11 @@ def continuous_report(records, rows, threshold):
     fp = sum(r['normal_false_warnings'] for r in per_source)
     decisions = sum(r['decisions'] for r in per_source)
     leads = [r['lead_s'] for r in per_source if r['lead_s'] is not None]
+    first_detected = sum(r['first_warning_detected'] for r in per_source)
     return dict(events=total, detected=detected, event_recall=detected/total if total else None,
+        first_warning_detected=first_detected,
+        first_warning_recall=first_detected/total if total else None,
+        premature_first_warnings=sum(r['premature_first_warning'] for r in per_source),
         normal_hours=hours, normal_false_warnings=fp, false_warnings_per_hour=fp/hours if hours else None,
         false_warnings_all_contexts=sum(r['false_warnings'] for r in per_source),
         usable_coverage=sum(r['usable'] for r in per_source)/decisions if decisions else None,
@@ -140,9 +149,11 @@ def select_threshold(records, rows, max_false_per_hour=1.):
         fph = report['false_warnings_per_hour']
         if fph is None or fph <= max_false_per_hour:
             choices.append(report)
-    best = max(choices, key=lambda r: (r['event_recall'] or 0., -(r['false_warnings_per_hour'] or 0.), r['threshold']))
+    best = max(choices, key=lambda r: (r['first_warning_recall'] or 0.,
+        r['event_recall'] or 0., -(r['false_warnings_per_hour'] or 0.), r['threshold']))
     return dict(threshold=best['threshold'], development=best,
-        policy=dict(source='development_only', grid_points=102, maximum_false_warnings_per_hour=max_false_per_hour,
+        policy=dict(source='development_only', selection_metric='first_warning_recall',
+                    grid_points=102, maximum_false_warnings_per_hour=max_false_per_hour,
                     required_normal_hours=2., warning_confirmation='two_of_three', cooldown_s=5.),
         budget_supported=best['normal_hours'] >= 2. and best['events'] > 0,
         operational_alerts_enabled=False)
@@ -179,24 +190,29 @@ def classification_report(records):
 
 def paired_bootstrap(current, reference, repetitions=1000, seed=73):
     def groups(report):
-        result = defaultdict(lambda: np.zeros(2))
+        result = defaultdict(lambda: np.zeros(3))
         for row in report['per_source']:
-            result[row['source_group']] += [row['detected'], row['event']]
+            result[row['source_group']] += [row['detected'], row['first_warning_detected'], row['event']]
         return result
     first, second = groups(current), groups(reference)
     if set(first) != set(second):
         raise ValueError('Paired comparison requires identical parent source groups')
     names = sorted(first)
     for name in names:
-        if first[name][1] != second[name][1]:
+        if first[name][2] != second[name][2]:
             raise ValueError('Paired comparison event denominators differ')
-    rng = np.random.default_rng(seed); differences = []
+    rng = np.random.default_rng(seed); differences = []; first_differences = []
     for _ in range(repetitions):
         chosen = rng.choice(names, size=len(names), replace=True)
-        a = sum((first[k] for k in chosen), np.zeros(2)); b = sum((second[k] for k in chosen), np.zeros(2))
-        if a[1] and b[1]:
-            differences.append(a[0]/a[1]-b[0]/b[1])
+        a = sum((first[k] for k in chosen), np.zeros(3)); b = sum((second[k] for k in chosen), np.zeros(3))
+        if a[2] and b[2]:
+            differences.append(a[0]/a[2]-b[0]/b[2])
+            first_differences.append(a[1]/a[2]-b[1]/b[2])
     interval = np.percentile(differences, [2.5, 97.5]).tolist() if differences else None
+    first_interval = np.percentile(first_differences, [2.5, 97.5]).tolist() if first_differences else None
     return dict(repetitions=repetitions, valid_repetitions=len(differences), source_groups=len(names),
         event_recall_gain=(current['event_recall']-reference['event_recall']) if current['events'] else None,
-        paired_source_bootstrap_95=interval, established_improvement=bool(interval and interval[0] > 0))
+        first_warning_recall_gain=(current['first_warning_recall']-reference['first_warning_recall'])
+            if current['events'] else None,
+        paired_source_bootstrap_95=interval, first_warning_paired_source_bootstrap_95=first_interval,
+        established_improvement=bool(first_interval and first_interval[0] > 0))

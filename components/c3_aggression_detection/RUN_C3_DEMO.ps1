@@ -10,7 +10,18 @@ param(
 $ErrorActionPreference = 'Stop'
 $C3Root = [System.IO.Path]::GetFullPath($PSScriptRoot)
 Set-Location -LiteralPath $C3Root
-$C3Python = (Resolve-Path -LiteralPath '..\..\.venv\Scripts\python.exe').Path
+$C3Python = $null
+foreach ($candidate in @('..\..\.venv\Scripts\python.exe', '..\..\outputs\c3_cpu_runtime\python311\python.exe')) {
+    $path = [System.IO.Path]::GetFullPath((Join-Path $C3Root $candidate))
+    if (-not (Test-Path -LiteralPath $path)) { continue }
+    & $path -c 'import sys; print(sys.version_info.major)' *> $null
+    if ($LASTEXITCODE -eq 0) { $C3Python = $path; break }
+}
+if (-not $C3Python) { throw 'No working Component 03 Python found. Restore .venv or the local CPU runtime.' }
+$C3LocalFFmpeg = 'C:\Program Files\KMPlayer 64X\LAVFilters64\ffmpeg.exe'
+if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue) -and (Test-Path -LiteralPath $C3LocalFFmpeg)) {
+    $env:PATH = (Split-Path -Parent $C3LocalFFmpeg) + [System.IO.Path]::PathSeparator + $env:PATH
+}
 $env:PYTHONDONTWRITEBYTECODE = '1'
 if ($Interactive) {
     if ($Serve -or $Video) { throw 'Use -Interactive separately from -Serve or -Video.' }

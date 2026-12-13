@@ -66,16 +66,22 @@ def encode(model, processor, path, batch_size, device, selected=None):
         windows, indices = windows[selected], indices[selected]
     if not len(indices):
         return indices, np.empty((0, model.embed_dim), np.float32)
-    frames = np.stack([decode_frame(raw, offsets, frame) for frame in range(len(offsets)-1)])
-    # The released evaluation transforms operate independently on each frame.
-    transformed = processor(frames)[0].permute(1, 0, 2, 3)
     batches = []
-    for start in range(0, len(windows), batch_size):
-        batch = transformed[windows[start:start+batch_size]].permute(0, 2, 1, 3, 4).contiguous().to(device)
-        precision = torch.autocast('cuda', dtype=torch.float16) if device == 'cuda' else nullcontext()
-        with precision:
-            tokens = model(batch)
-        batches.append(tokens.float().mean(dim=1).cpu().numpy())
+    # The evaluation transforms act independently on each frame. Bound memory
+    # on continuous recordings while preserving frame order and model batches.
+    chunk_size = 16 * batch_size
+    for first in range(0, len(windows), chunk_size):
+        chunk = windows[first:first+chunk_size]
+        frames, positions = np.unique(chunk, return_inverse=True)
+        local_windows = positions.reshape(chunk.shape)
+        images = np.stack([decode_frame(raw, offsets, frame) for frame in frames])
+        transformed = processor(images)[0].permute(1, 0, 2, 3)
+        for start in range(0, len(chunk), batch_size):
+            batch = transformed[local_windows[start:start+batch_size]].permute(0, 2, 1, 3, 4).contiguous().to(device)
+            precision = torch.autocast('cuda', dtype=torch.float16) if device == 'cuda' else nullcontext()
+            with precision:
+                tokens = model(batch)
+            batches.append(tokens.float().mean(dim=1).cpu().numpy())
     features = np.concatenate(batches)
     if not np.isfinite(features).all():
         raise ValueError('V-JEPA returned nonfinite features')

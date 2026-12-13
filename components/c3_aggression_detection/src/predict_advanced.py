@@ -224,9 +224,13 @@ def render(records, meta, output, pose_arrays=None, *, onset_label='Weak onset <
             writer.write(canvas)
     finally:
         cap.release(); writer.release()
-    ffmpeg = shutil.which('ffmpeg')
-    if not ffmpeg: raise FileNotFoundError('Local FFmpeg needed for browser-compatible demonstration')
     target = Path(output)/'demo.mp4'
+    ffmpeg = shutil.which('ffmpeg')
+    if not ffmpeg:
+        # Preserve authentic annotated output when H.264 conversion is unavailable.
+        # Browser playback of mp4v is not guaranteed; the report records the codec.
+        work.replace(target)
+        return target
     subprocess.run([ffmpeg, '-hide_banner', '-loglevel', 'error', '-nostdin', '-n', '-i', str(work),
         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p',
         '-movflags', '+faststart', str(target)], check=True, timeout=120, capture_output=True)
@@ -311,6 +315,7 @@ def run(args):
         onset_label = 'Weak onset 1-3s' if 'forecast_target' in report else 'Weak onset <=3s'
         video = render(records, meta, output, arrays, onset_label=onset_label)
         report['demo_video'] = str(video); report['demo_sha256'] = sha256(video)
+        report['demo_video_codec'] = 'h264' if shutil.which('ffmpeg') else 'mp4v_browser_compatibility_unverified'
         report['media_geometry'] = render_geometry(*meta['frame_wh'])
     envelope, notifications = build_incidents(records, meta, ck, report['checkpoint_sha256'],
         camera_id=camera_id, processed_at=processed_at, recording_start=recording_start,
