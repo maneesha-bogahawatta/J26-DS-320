@@ -94,7 +94,7 @@ class ImageNetSmall(nn.Module):
         return self.output(torch.cat((z.mean((2,3)),z.amax((2,3))),1)).flatten()
 
 
-def fit(samples,seed):
+def fit(samples,seed,*,factory=None):
     torch.manual_seed(seed)
     _,labels,values,targets=samples
     parts=[]
@@ -108,7 +108,8 @@ def fit(samples,seed):
                 chunks.append(chosen)
         parts.append(torch.cat(chunks))
     spatial=parts[0].ndim==4
-    net=(ImageNetSmall if spatial else TemporalNet)(parts[0].shape[1])
+    constructor = factory or (ImageNetSmall if spatial else TemporalNet)
+    net=constructor(parts[0].shape[1])
     train=torch.cat(parts)
     dims=(0,2,3) if spatial else (0,2)
     net.mean.copy_(train.mean(dims,keepdim=True))
