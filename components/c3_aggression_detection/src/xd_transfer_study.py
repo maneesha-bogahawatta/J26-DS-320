@@ -82,6 +82,8 @@ def evaluate():
     try:
         raw.ROOT=OUT
         data=raw.load(rows,'eval')
+        for label in data[1].values():
+            label['kind']='xd_segment_proxy'
     finally:
         raw.ROOT=BASE
     results={}
