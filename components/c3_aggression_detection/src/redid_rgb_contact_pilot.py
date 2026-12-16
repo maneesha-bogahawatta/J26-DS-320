@@ -113,7 +113,7 @@ def first_warning_audit(summary):
 
 
 def run(out, dance_hard_negative=False, *, augment=None, hard_negative_strength=0.,
-        experiment=None, extra_features=None, fit_only=False):
+        experiment=None, extra_features=None, fit_only=False, contact_fold=None):
     manifest = json.loads(SOURCE.read_text())
     receipt = json.loads((EMBEDDINGS/'encoding.json').read_text())
     if receipt['input_manifest_sha256'] != sha256(SOURCE):
@@ -131,6 +131,16 @@ def run(out, dance_hard_negative=False, *, augment=None, hard_negative_strength=
     if len(holdout) != sum(len(c) for _, _, c, _ in full):
         raise ValueError('Duplicate full recording source')
     cropped = [c for c in manifest['contexts'] if c['role']=='external_evaluation']
+    if contact_fold is not None:
+        if not fit_only:
+            raise ValueError('Custom folds require separate held-out evaluation')
+        available = {c['video_id'] for c in cropped if labels[c['video_id']]['kind']=='redid_contact'}
+        fit_keys, dev_keys, test_keys = map(set, contact_fold)
+        if (not fit_keys or len(dev_keys)!=4 or not test_keys or
+                fit_keys | dev_keys | test_keys != available or
+                len(fit_keys)+len(dev_keys)+len(test_keys)!=len(available)):
+            raise ValueError('Incomplete or overlapping contact fold')
+        holdout = (holdout - available) | test_keys
     fights = sorted((c for c in cropped if labels[c['video_id']]['kind']=='redid_contact'
                      and c['video_id'] not in holdout), key=lambda c: order(c['video_id']))
     if manifest['locked_manifest_sha256'] != sha256(LOCKED):
@@ -150,11 +160,18 @@ def run(out, dance_hard_negative=False, *, augment=None, hard_negative_strength=
     if len(fights) < 12 or not all(controls.values()):
         raise ValueError('Insufficient source-separated fitting/development contexts')
     dev_fights, fit_fights = fights[:4], fights[4:]
+    if contact_fold is not None:
+        dev_fights = [c for c in fights if c['video_id'] in dev_keys]
+        fit_fights = [c for c in fights if c['video_id'] in fit_keys]
     dev_controls, fit_controls = controls['dev'], controls['fit']
     fit_raw = fit_fights+fit_controls
     dev_raw = dev_fights+dev_controls
     groups = [{c['group'] for c in part} for part in (fit_raw, dev_raw)]
     eval_groups = {c['group'] for _, _, contexts, _ in full for c in contexts}
+    if contact_fold is not None:
+        eval_groups = {c['group'] for _, _, contexts, _ in full for c in contexts
+                       if c['video_id'] not in available}
+        eval_groups.update(c['group'] for c in cropped if c['video_id'] in test_keys)
     if groups[0] & groups[1] or groups[0] & eval_groups or groups[1] & eval_groups:
         raise ValueError('Source groups overlap fit, development or replay')
     fit = [prepared_context(c, labels[c['video_id']]['contact_s']) for c in fit_raw]

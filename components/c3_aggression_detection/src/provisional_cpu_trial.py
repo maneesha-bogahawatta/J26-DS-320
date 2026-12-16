@@ -12,8 +12,8 @@ from src.audit_first_alarm import timing
 ORIGINAL = Path('outputs/redid_split_first_v1')
 
 
-def augment(fit, manifest, receipt, training, excluded):
-    path = ORIGINAL/'experimental_head.pt'
+def augment(fit, manifest, receipt, training, excluded, *, teacher_root=ORIGINAL):
+    path = teacher_root/'experimental_head.pt'
     saved = torch.load(path, weights_only=True, map_location='cpu')
     if (saved['source_manifest_sha256'] != p.sha256(p.SOURCE) or
             saved['embedding_receipt_sha256'] != p.sha256(p.EMBEDDINGS/'encoding.json') or
