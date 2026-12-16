@@ -26,12 +26,12 @@ VIDEOS = Path('data/redid_dancing_controls_v1')
 NAMES = tuple(f'dancing_{i:03d}_small' for i in range(1, 5))
 
 
-def prepare(out):
+def prepare(out, *, names=NAMES, videos=VIDEOS, label_status='publisher_dancing_control'):
     rgb = out/'inputs/rgb'
     rgb.mkdir(parents=True)
     contexts = []
-    for key in NAMES:
-        video = VIDEOS/(key+'.avi')
+    for key in names:
+        video = videos/(key+'.avi')
         if not video.is_file():
             raise FileNotFoundError(video)
         capture = cv2.VideoCapture(str(video))
@@ -53,7 +53,7 @@ def prepare(out):
                              start=0., end=count/fps, duration=count/fps, onset=None,
                              records=[{k: row[k] for k in ('t_s', 'segment_id', 'ids', 'score', 'train_target')}
                                       for row in records], rgb_sha256=sha256(rgb/(key+'.npz')),
-                             source_sha256=digest, label_status='publisher_dancing_control'))
+                             source_sha256=digest, label_status=label_status))
     write_json(out/'inputs/benchmark.json',
                dict(schema='c3_vjepa_contact_input_v1', contexts=contexts))
     return contexts
