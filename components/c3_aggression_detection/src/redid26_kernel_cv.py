@@ -54,6 +54,10 @@ def fit(cache,keys):
             part=x[[j for j,v in enumerate(y) if v==cls]]
             if len(part):
                 chunks.append((cls,part))
+    return fit_chunks(chunks,keys)
+
+
+def fit_chunks(chunks,keys):
     counts=[sum(c==i for c,_ in chunks) for i in (0,1)]
     if not all(counts):
         raise ValueError('Missing training class')
