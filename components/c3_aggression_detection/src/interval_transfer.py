@@ -44,6 +44,18 @@ def first_loss(logits,before,target):
     return survival-torch.log(-torch.expm1(-mass)+1e-12)
 
 
+def event_margin(logits,early,target):
+    # Approximate temporal smoothing with a causal truncated exponential kernel.
+    w=logits.new_tensor([.0625,.0625,.125,.25,.5]).view(1,1,5)
+    smooth=F.conv1d(F.pad(logits[:,None],(4,0),mode='replicate'),w)[:,0]
+    confirmed=smooth.unfold(1,3,1).median(-1).values
+    background=confirmed.masked_fill(~early[:,2:],-50.).amax(1)
+    positive=confirmed.masked_fill(~target[:,2:],-50.).amax(1)
+    # Penalise the single largest background excursion even on long recordings.
+    return F.softplus(background)+torch.where(target[:,2:].any(1),
+        F.softplus(-positive)+F.softplus(1+background-positive),0.)
+
+
 def train(cache,bank,keys,mode):
     X=[]; E=[]; T=[]; groups=[]
     for k in keys:
@@ -57,6 +69,8 @@ def train(cache,bank,keys,mode):
             lead=l['contact_s']-times
             early=lead>3
             target=(lead>=1)&(lead<=3)
+            if mode=='margin':
+                target=(lead>=1.2)&(lead<=2.8)
             if not target.any():
                 continue
             group=int(l.get('kind')=='action_start_proxy')
@@ -69,6 +83,8 @@ def train(cache,bank,keys,mode):
     g=torch.tensor(groups)
     # Keep one equal contribution per recording within each training domain.
     weights=torch.tensor([(.5,.2,.3)[v]/groups.count(v) for v in groups],dtype=torch.double)
+    if len(set(groups))<3:
+        weights=weights/weights.sum()
     z=torch.cat(X)
     mean=weights@torch.stack([a.mean(0) for a in X])
     z=z-mean
@@ -81,7 +97,9 @@ def train(cache,bank,keys,mode):
         opt.zero_grad()
         score=gram@alpha
         logits=pad((score+bias).split([len(v) for v in X]))
-        if mode=='interval':
+        if mode=='margin':
+            losses=event_margin(logits,early,target)
+        elif mode=='interval':
             losses=first_loss(logits,early,target)
             losses=torch.where(g==2,(F.softplus(logits)*early).sum(1),losses)
         else:
@@ -125,18 +143,49 @@ def calibrate(data,scores):
     return best[1:]
 
 
-def run(out):
+def add_normal(cache):
+    from src.lock_splits import load_locked
+    p=b.P
+    locked={r['video_id']:r for r in load_locked(p.LOCKED)}
+    receipt=raw.read(p.EMBEDDINGS/'encoding.json')
+    if receipt['input_manifest_sha256']!=raw.sha256(p.SOURCE):
+        raise ValueError('Feature manifest mismatch')
+    groups={}
+    fit,dev=[],[]
+    for c in raw.read(p.SOURCE)['contexts']:
+        k=c['video_id']
+        if c['role'] not in ('fit','dev') or not k.startswith('n_'):
+            continue
+        r=locked[k]
+        if r['split']!='train' or k in cache or groups.setdefault(r['leakage_group'],c['role'])!=c['role']:
+            raise ValueError('Invalid negative split')
+        idx,x=p.features_for(c,p.EMBEDDINGS,receipt,pose=False)
+        if not len(idx):
+            raise ValueError('No features')
+        cache[k]=(c,idx,torch.from_numpy(x).double(),dict(contact_s=None,kind='training_normal',frame_interval_s=0.))
+        (fit if c['role']=='fit' else dev).append(k)
+    if (len(fit),len(dev))!=(23,7):
+        raise ValueError('Unexpected negatives')
+    return fit,dev
+
+
+def run(out,normal=False,margin=False):
     roster,splits=b.split_plan()
     ctrl=b.assign(splits[0][3])
     cache=b.inputs(roster)
     aux=auxiliaries(cache)
+    extra_dev=[]
+    if normal:
+        extra_fit,extra_dev=add_normal(cache)
+        aux.extend(extra_fit)
     bank={k:representation(v[2]) for k,v in cache.items()}
     out.mkdir(parents=True,exist_ok=False)
     ref=b.DEFAULT/'comparison.json'
     raw.write_json(out/'plan.json',dict(folds=splits,controls=ctrl,reference=raw.sha256(ref),aux=aux,
-        script=raw.sha256(Path(__file__)),new_manual_labels=False,development_only=True))
-    names=['window','interval']
+        script=raw.sha256(Path(__file__)),extra_dev=extra_dev,new_manual_labels=False,development_only=True))
+    names=['margin'] if margin else ['window','interval']
     for i,(fit,dev,held,controls) in enumerate(splits):
+        dev=dev+extra_dev
         if set(fit+dev+aux)&set(held+controls) or set(fit+aux)&set(dev):
             raise ValueError('Overlap')
         for name in names:
@@ -144,7 +193,7 @@ def run(out):
             model['level'],model['dev']=calibrate(*score(cache,bank,dev,model))
             print(i,name,model['dev']['timely'],model['level'],flush=True)
             torch.save(model,out/f'{name}{i}.pt')
-    rows={'V1':raw.read(ref)['records']['V1'],'window':[],'interval':[]}
+    rows={'V1':raw.read(ref)['records']['V1'],**{n:[] for n in names}}
     for i,(fit,dev,held,controls) in enumerate(splits):
         keys=held+ctrl[i]
         for name in names:
@@ -169,5 +218,8 @@ def run(out):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--out',type=Path,default=DEFAULT)
+    parser.add_argument('--normal',action='store_true')
+    parser.add_argument('--margin',action='store_true')
     torch.set_num_threads(3)
-    run(parser.parse_args().out)
+    args=parser.parse_args()
+    run(args.out,args.normal,args.margin)

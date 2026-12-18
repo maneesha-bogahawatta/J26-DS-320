@@ -1,0 +1,452 @@
+{
+  "_id": "646760a4a48c2b6f0d5edaba",
+  "id": "Xenova/clip-vit-base-patch32",
+  "private": false,
+  "pipeline_tag": "zero-shot-image-classification",
+  "library_name": "transformers.js",
+  "tags": [
+    "transformers.js",
+    "onnx",
+    "clip",
+    "zero-shot-image-classification",
+    "base_model:openai/clip-vit-base-patch32",
+    "base_model:quantized:openai/clip-vit-base-patch32",
+    "license:mit",
+    "region:us"
+  ],
+  "downloads": 312540,
+  "likes": 23,
+  "modelId": "Xenova/clip-vit-base-patch32",
+  "author": "Xenova",
+  "sha": "6b7c523703ae26e39be4b03774966f8571c7f523",
+  "lastModified": "2026-10-28T21:01:33Z",
+  "gated": false,
+  "disabled": false,
+  "model-index": null,
+  "config": {
+    "architectures": [
+      "CLIPModel"
+    ],
+    "model_type": "clip",
+    "tokenizer_config": {
+      "bos_token": {
+        "__type": "AddedToken",
+        "content": "<|startoftext|>",
+        "lstrip": false,
+        "normalized": true,
+        "rstrip": false,
+        "single_word": false
+      },
+      "eos_token": {
+        "__type": "AddedToken",
+        "content": "<|endoftext|>",
+        "lstrip": false,
+        "normalized": true,
+        "rstrip": false,
+        "single_word": false
+      },
+      "unk_token": {
+        "__type": "AddedToken",
+        "content": "<|endoftext|>",
+        "lstrip": false,
+        "normalized": true,
+        "rstrip": false,
+        "single_word": false
+      },
+      "pad_token": "<|endoftext|>"
+    }
+  },
+  "cardData": {
+    "base_model": "openai/clip-vit-base-patch32",
+    "library_name": "transformers.js",
+    "license": "mit"
+  },
+  "transformersInfo": {
+    "auto_model": "AutoModelForZeroShotImageClassification",
+    "pipeline_tag": "zero-shot-image-classification",
+    "processor": "AutoProcessor"
+  },
+  "siblings": [
+    {
+      "rfilename": ".gitattributes",
+      "blobId": "c7d9f3332a950355d5a77d85000f05e6f45435ea",
+      "size": 1477
+    },
+    {
+      "rfilename": "README.md",
+      "blobId": "b6939da16da05b6e66a4f8696a360a8d7f306857",
+      "size": 1417
+    },
+    {
+      "rfilename": "config.json",
+      "blobId": "e79bad158b04c235740f9b2ec320b17f4030f7a5",
+      "size": 4524
+    },
+    {
+      "rfilename": "merges.txt",
+      "blobId": "76e821f1b6f0a9709293c3b6b51ed90980b3166b",
+      "size": 524619
+    },
+    {
+      "rfilename": "onnx/model.onnx",
+      "blobId": "b7aa41c8bd576f553bd76d629dffdfa67c007d48",
+      "size": 605799029,
+      "lfs": {
+        "sha256": "8ac34fc990f890b4bec8d197de81f956fb135a65067e77fadbf8f053656ed711",
+        "size": 605799029,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "onnx/model_bnb4.onnx",
+      "blobId": "01a72e91c04235d6d078f66e2d17a011d207defb",
+      "size": 181695925,
+      "lfs": {
+        "sha256": "3e70d5ff773c939a1fcfbe135a344141a8711c617af1914cee33c278649cea15",
+        "size": 181695925,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "onnx/model_fp16.onnx",
+      "blobId": "d95934e50fe3e90ba3919c2a1c1ad4b2a507ecf3",
+      "size": 303515168,
+      "lfs": {
+        "sha256": "b33a72860c26713ff564d36a162be4e968ee1e50b2418f449076c067735d4fab",
+        "size": 303515168,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "onnx/model_q4.onnx",
+      "blobId": "0230cd5ba146383fc51779c8783a6e4bc0232a0d",
+      "size": 189403477,
+      "lfs": {
+        "sha256": "1f518bedb1851294737a141e06149883cb289160760224f2da5498886e49d5cb",
+        "size": 189403477,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "onnx/model_q4f16.onnx",
+      "blobId": "67c1dc8c55979ef8b709e04803cdbce283aee048",
+      "size": 125818295,
+      "lfs": {
+        "sha256": "0fa5651801a45889d15576d445b23172f706be5b5d17f6d96a61b486cf4a5252",
+        "size": 125818295,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "onnx/model_quantized.onnx",
+      "blobId": "da89692e012c1d586dc60e742cf0039f412924b7",
+      "size": 153695702,
+      "lfs": {
+        "sha256": "0898a3facfdb27f0a041e57649b4989cfd094e4a0040d6ae75ed69917dfc7328",
+        "size": 153695702,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "onnx/model_uint8.onnx",
+      "blobId": "078f52c587fb64889282f89f8589df0ff6e7bb2c",
+      "size": 152738540,
+      "lfs": {
+        "sha256": "4ac011172c8c022937bb83dad2e8fc207f52f19972b36e14808cc3c8042c4e60",
+        "size": 152738540,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "onnx/text_model.onnx",
+      "blobId": "75d2db6d4e7577b3438b8a7e9d0133a9b4e04340",
+      "size": 254058553,
+      "lfs": {
+        "sha256": "3f6571f5bad13a97c469c1622e1cfc4d9aef78b79fdbfcff804ca357bfada8cc",
+        "size": 254058553,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "onnx/text_model_bnb4.onnx",
+      "blobId": "960f40ccc18f40732343eecfb9fe7149e5dd1fa2",
+      "size": 123367012,
+      "lfs": {
+        "sha256": "b7c2b531428f0a71a0510252ce9157b2c0fd2400dd0e21aed2e2313cc0e36164",
+        "size": 123367012,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "onnx/text_model_fp16.onnx",
+      "blobId": "275fb149f6600cc793c515956d9a3fa085688d87",
+      "size": 127339794,
+      "lfs": {
+        "sha256": "df587ffbf248bf20d44fa6e16adc5ebc27ead691860e5333dbdaab5fd6bf3f6e",
+        "size": 127339794,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "onnx/text_model_int8.onnx",
+      "blobId": "2603493fb732607d0b2fec3b88f53cf0eadb0a97",
+      "size": 64070791,
+      "lfs": {
+        "sha256": "18845f2ccc35223bb7fec403383a131154b11ac0918df25cf51986df5efd3a21",
+        "size": 64070791,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "onnx/text_model_q4.onnx",
+      "blobId": "89fa9f1629662648318764757282b0adad91c316",
+      "size": 125742108,
+      "lfs": {
+        "sha256": "e4ccd15d806b8af841a036884b42034535d58e04c52df00f56e73f72d3c166d5",
+        "size": 125742108,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "onnx/text_model_q4f16.onnx",
+      "blobId": "256ef7f3ea58cc53e905bccf52ce35729bf0f833",
+      "size": 72531963,
+      "lfs": {
+        "sha256": "7640460b1389da7d4fa3b3ebcc80299fbe6850b209a009b5067d25c4a9d027d2",
+        "size": 72531963,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "onnx/text_model_quantized.onnx",
+      "blobId": "1c70a2c7065d53830fac3b30f4d923a33f1eb16d",
+      "size": 64504507,
+      "lfs": {
+        "sha256": "73baab855d406190da9faa498cfedf65f15cf309f4cc7385b7b032e6d08e5c3a",
+        "size": 64504507,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "onnx/text_model_uint8.onnx",
+      "blobId": "f4ce0ed0b751b13a4b3d579060e4063ea43abe95",
+      "size": 64070835,
+      "lfs": {
+        "sha256": "cbe64fd9eaa6324d49006ce99c104107fdf6b26d25bebff96ecbb5d8a24c5e54",
+        "size": 64070835,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "onnx/vision_model.onnx",
+      "blobId": "1f8b3d5f78e35f7132da31197cd407aca1c47bc0",
+      "size": 351685709,
+      "lfs": {
+        "sha256": "fd6e1402a588279d1723c7534d4bcba5bc0b14b47dfab0e46f8c47b8270d7d40",
+        "size": 351685709,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "onnx/vision_model_bnb4.onnx",
+      "blobId": "9e0228108e0d823478ce2aa72ef61b93dee342bc",
+      "size": 58310402,
+      "lfs": {
+        "sha256": "d37c9d4463a3ade0bd069e2d35af22f6cbe71ca6e64ad922dbd4f5b2cba9243e",
+        "size": 58310402,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "onnx/vision_model_fp16.onnx",
+      "blobId": "90f1971ab6470cbb664245caf7a01fdebda80aff",
+      "size": 176080659,
+      "lfs": {
+        "sha256": "35c4e0fb0aeee527dcde1693520b214a34424a786babd530f35366bad5844efd",
+        "size": 176080659,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "onnx/vision_model_int8.onnx",
+      "blobId": "e78cb1b5f29c1aa4dfb7092488ededf8c1dfed4f",
+      "size": 88648877,
+      "lfs": {
+        "sha256": "0ab0c1b3ace708e539633af1744d5a95247fe4e14d3e08ff197ef82a6cb9bd93",
+        "size": 88648877,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "onnx/vision_model_q4.onnx",
+      "blobId": "fd514d526840639da6ecf852d9945f8291202851",
+      "size": 63642858,
+      "lfs": {
+        "sha256": "0769eb1d2f6f68927bbfa6e5330df4c4c3c112f89cd43eae28baafa9e6bd34b4",
+        "size": 63642858,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "onnx/vision_model_q4f16.onnx",
+      "blobId": "fea3ddf55c3fcad7ce3d80f1f544677e0bd876fb",
+      "size": 53267374,
+      "lfs": {
+        "sha256": "d238c4e0afe798c47c5991a046b923c5bcbeed19c2d75d7c0db845ba73bb7b87",
+        "size": 53267374,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "onnx/vision_model_quantized.onnx",
+      "blobId": "d8f4999438c55ea8274b397c826d4422248d29d6",
+      "size": 89117001,
+      "lfs": {
+        "sha256": "583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299",
+        "size": 89117001,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "onnx/vision_model_uint8.onnx",
+      "blobId": "826608acf6d2b38e9dcbd2769daf085696233d97",
+      "size": 88648915,
+      "lfs": {
+        "sha256": "b95448754a6ae56964ec80c570c80bb9863787ee85f51b664abed8c0e5f22a7a",
+        "size": 88648915,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "preprocessor_config.json",
+      "blobId": "e0675735fd0052745f2f7b7291e4aa7859389998",
+      "size": 520
+    },
+    {
+      "rfilename": "special_tokens_map.json",
+      "blobId": "2c2130b544c0c5a72d5d00da071ba130a9800fb2",
+      "size": 472
+    },
+    {
+      "rfilename": "tokenizer.json",
+      "blobId": "bc1f77d20440541dd073ebae6f6c401087c7d34e",
+      "size": 2224119
+    },
+    {
+      "rfilename": "tokenizer_config.json",
+      "blobId": "c9b2a711cbdd039529fa5a66f1965e13eb14451d",
+      "size": 775
+    },
+    {
+      "rfilename": "vocab.json",
+      "blobId": "182766ce89b439768edadda342519f33802f5364",
+      "size": 862328
+    }
+  ],
+  "spaces": [
+    "F1-Team/f1-video-and-audio",
+    "diegoolguinw/demo_openai_clip",
+    "Bhoidy/nyx-image-23m",
+    "Bhoidy/nyx-image-26m",
+    "SaviianAlerikus/arin460-multimodal-ai",
+    "andreeatauf/ai-dessert-machine",
+    "boazchung/hfjsdemo",
+    "suinY00N/hfjsdemo",
+    "seonoh12/hfjsdemo",
+    "ilar06/hfjsdemo_my-copy",
+    "lyly21/hfjsdemo_practice",
+    "ggureung/hihiroo",
+    "grimzaeye/huggingfaceDemo",
+    "oceankim/hfjsdemo",
+    "MJ106/hfjsdemo",
+    "MJ106/hfjsdemoA",
+    "bananahigh/bench-detector",
+    "efawggthsa/anycoder-df712dae",
+    "drzepka/web-yolo-world",
+    "maylinejix/recognizer",
+    "Gowthamr23/fast-api-cloud",
+    "Bfjandak/Appy",
+    "Mojo-Maniac/AIShoppingAssistance_Server",
+    "ankitcts/siding-clip",
+    "Darkweb007/ml-portfolio-suite",
+    "mingious02/dresscode-checker",
+    "Greyed/track-conditions-detector",
+    "techresearchspace/vision-space",
+    "ivpools/pool-style-detector",
+    "Stormpie/TerraDate",
+    "Yunpeng-26/ai-powered-image-classification",
+    "sukamottogallery/sukamotto-ai-engine",
+    "BulldogBen/steam-image-search",
+    "pavanyadava07/eu-scenario-miner",
+    "psy0635/fashion-image-check",
+    "m-mcalpin/ecosystem_species_identifier",
+    "ecasava/unit8",
+    "hyegfgg/photo-classify",
+    "SimonHWu2026/Topic2APIC",
+    "fgulec2219/jeoloji-ai",
+    "JohnVeds15/semantic-image-board",
+    "cltsangwork/Topic2APIC",
+    "lgonda1998/Topic_2_AI_ImageClassification",
+    "Bigheadlam/Tracy_Ho",
+    "Mollysc/Topic2APIC",
+    "PaulHodgson/Topic2APIC",
+    "sosa123454321/cekicin-site",
+    "nourmustafa/heritagevision",
+    "kwucpp/receipt-policy-checker",
+    "AEUPH/seaart-event-lab",
+    "ThoThi16/EcoTri",
+    "romanemrglt/TriSmart",
+    "athisha/wildlife-identifier",
+    "sdelmolino/move-out-inspection",
+    "abdulrauf5121/Zero_shot_image_classifier",
+    "Dk2042/furniture_test",
+    "Benzemanochiji/benzema",
+    "Andrew717/MySpace",
+    "Andrew717/SpiritDetective",
+    "cm7337/arin460-multimodal-ai",
+    "sidd211/resqfarm-server",
+    "hellopandanero/arin460-multimodal-ai",
+    "ProfRROEHRC/Appiinvetario",
+    "paigedataclass/arin460-multimodual-ai",
+    "Diyorbek1/RentgenSI",
+    "Baltimore-5/wtfact-stem-studio",
+    "Ancorpais/CV_ProyectoFinal",
+    "pwmwangi/arin460-it-asset-photo-tagger",
+    "jessika2909/ARIN460-Unit8-Static-Test2",
+    "cmoneil/six-pack-lineup-generator",
+    "mankindlabs/zero-shot-vision",
+    "priyansh2009/photo-sorter",
+    "bartduude/GeoAI-Scene-Analyzer",
+    "jhhonnson/agente-clasificador-de-papas",
+    "vaistudio/home",
+    "stephanieumgc08/arin460-multimodal-ai",
+    "achao12311/eco-video-check",
+    "josevidmor/dectector-de-papa-videla",
+    "josue98/detector-de-papas-cleto",
+    "rockstar-kath/E2E-AI-Solution-Imp",
+    "Johnisew/Workplace-Security-AI",
+    "witzybaby/arin460-multimodal-ai",
+    "vaistudio/homes2",
+    "mchlgarner/arin460-multimodal-ai",
+    "JonMike13/arin460_unit8_project",
+    "michaelvans/whats-for-Dinner-Schatz",
+    "awhitm/arin460-multimodal-ai",
+    "SantiagoLondono/arin460-final-project",
+    "Zuhmwinyihaji/ai-image-caption-generator",
+    "ssengga/blip-vqa-demo",
+    "cjoseph402/arin460-multimodal-ai",
+    "Tayoe1/static-image",
+    "arthava/global-produce-scanner",
+    "ajamalit/arin460-multimodal-ai",
+    "belyre02/arin665-clip-classifier",
+    "mbidi1/arin460-multimodal-ai",
+    "jvf-97/arin460-pharmacy-object-recognition",
+    "rrivas22/CareLensIQ_multimodal_ao",
+    "MilesBm/arin460-MilesB",
+    "rrivas22/arin46_multimodal_ai"
+  ],
+  "createdAt": "2023-05-19T11:42:28Z",
+  "usedStorage": 3730752228,
+  "hashAlgorithm": "sha1",
+  "storageVersion": 1
+}
