@@ -1,0 +1,25 @@
+{
+  "pdf": "C:\\Users\\Kulanjana\\Downloads\\J26-DS-320\\output\\pdf\\Component_03_Research_Progress_and_Methodology.pdf",
+  "page_count": 14,
+  "planned_page_count": 14,
+  "link_count": 20,
+  "bytes": 117170,
+  "sha256": "5b8c28ec08fdd2388f247fe7861474f12199df8c9206de51e051c449b4a58385",
+  "text_checks_passed": [
+    "19.23%",
+    "1,032",
+    "338 tests",
+    "5 / 26",
+    "proposed novelty",
+    "Pre-Fight Detection",
+    "0.6961",
+    "not yet been reliably achieved"
+  ],
+  "new_training_performed": false,
+  "report_date": "2026-12-09",
+  "rendered_pages_checked": 14,
+  "visual_review": "All-page contact sheet plus full-size pages 5, 9, 10, 14; no clipping or overlap observed",
+  "default_checkpoint_sha256": "954559460c10b85c25b532b5f7aa7d28edb141f38b308ebaeb199aca6c4d7820",
+  "pdf_header_valid": true,
+  "text_characters": 30499
+}
