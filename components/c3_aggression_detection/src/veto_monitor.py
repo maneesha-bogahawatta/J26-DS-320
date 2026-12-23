@@ -47,7 +47,9 @@ class Ring:
 def may_warn(policy,t):
     """Scheduling hint only. A missed hint uses the exact on-demand path."""
     recent = list(policy.history)[1-policy.history.maxlen:]
-    return (any(hit[0] for hit in recent)
+    return (len(recent)==policy.history.maxlen-1
+            and (policy.pending is not None or not policy.previous.endswith('_ALERT'))
+            and any(hit[0] for hit in recent)
             and t+.6 >= policy.last_alert+policy.cooldown_s)
 
 
@@ -58,6 +60,7 @@ class Ahead(Ring):
         self.pool,self.start,self.pace = pool,start,pace
         self.cache = {}
         self.pending = {}
+        self.scheduled = 0
 
     def add(self,index,fps,frame):
         if self.pace:
@@ -71,6 +74,7 @@ class Ahead(Ring):
         # Predict the next decision tick from the 15 Hz sampler. A wrong guess
         # only costs compute, since lookup always uses the actual timestamp.
         import math
+        self.scheduled += 1
         fps = self.fps
         target = index+math.ceil((.4-1e-8)*fps)
         if fps>15:
@@ -149,7 +153,8 @@ def run(path,out,fold,threads,actor_only=False,pace=False,ahead=False):
     summary = dict(video=digest,fold=fold,actor_checkpoint=sha256(ck),decisions=len(rows),
         elapsed=rows[-1]['elapsed'],last_time=rows[-1]['t'],warnings=[r for r in rows if r['warning']],
         operational=False,posthoc=True,actor_only=actor_only,playback_paced=pace,
-        ahead=ahead,threads=threads,script=sha256(__file__))
+        ahead=ahead,threads=threads,script=sha256(__file__),
+        scheduled=ring.scheduled if ahead else 0)
     write_csv(out/'timeline.csv',rows)
     write_json(out/'summary.json',summary)
     print(summary)
