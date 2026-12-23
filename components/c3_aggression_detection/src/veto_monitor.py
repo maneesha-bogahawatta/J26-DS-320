@@ -96,7 +96,9 @@ class Ahead(Ring):
             job.cancel()
 
 
-def run(path,out,fold,threads,actor_only=False,pace=False,ahead=False):
+def run(path,out,fold,threads,actor_only=False,pace=False,ahead=False,fast_watch=False,first_only=False):
+    if fast_watch and not actor_only:
+        raise ValueError('Fast watch requires --actor-only')
     if out.exists():
         raise FileExistsError(out)
     digest = sha256(path)
@@ -108,14 +110,28 @@ def run(path,out,fold,threads,actor_only=False,pace=False,ahead=False):
     torch.set_num_threads(1)
     v1 = None if actor_only else mon.ec.Predictor(*mon.ec.head(fold))
     ck = am.mc.DEST/f'fold{fold}.pt'
-    actor = am.Monitor(torch.load(ck,map_location='cpu',weights_only=True))
+    weights = torch.load(ck,map_location='cpu',weights_only=True)
+    if fast_watch:
+        from src import bout_monitor as bm
+        forecast = bm.watch.forecast.ROOT/f'fold{fold}.pt'
+        model = torch.load(forecast,map_location='cpu',weights_only=True)
+        if model['train']!=weights['refs']['train'] or model['dev']!=weights['dev']:
+            raise ValueError('Mismatched folds')
+        seen = set(model['train']+model['dev'])
+        if (any(v['content_sha256']==digest and v['video_id'] in seen for v in p.load_locked(p.LOCKED))
+                or any(v['digest']==digest and v['key'] in seen for v in bm.d.read(am.sf.ROOT/'frames.json'))):
+            raise ValueError('Seen video')
+        watcher = bm.Monitor(model,weights)
+        actor = watcher.actor
+    else:
+        actor = am.Monitor(weights)
     cfg = veto.b.read(am.sf.WEIGHTS/'preprocessor_config.json')
     mean,std = [np.array(cfg['image_'+k],dtype=np.float32) for k in ('mean','std')]
     vision = am.sf.session('vision')
     ring = Ring()
     memory = veto.b.em.Memory()
     guard = mon.SceneChangeGuard()
-    last = -np.inf
+    last = last_actor = -np.inf
     rows = []
     with (nullcontext() if actor_only else mon.Encoder(threads)) as enc, ThreadPoolExecutor(max_workers=threads) as pool, ThreadPoolExecutor(max_workers=1) as vision_worker:
         start = time.perf_counter()
@@ -134,17 +150,26 @@ def run(path,out,fold,threads,actor_only=False,pace=False,ahead=False):
             boxes = mon.ec.det.observe(detector,frame)
             if ahead:
                 clip = torch.from_numpy(code.result())
-            proposal = actor.update(t,clip,step['segment'])['warning']
+            decision = watcher.step(t,clip,step['segment']) if fast_watch else None
+            proposal = decision['actor_warning'] if fast_watch else actor.update(t,clip,step['segment'])['warning']
             rgb = ({'candidate':False} if v1 is None else
                    v1.update(t,None if step['clip'] is None else enc.receive(),step['segment']))
             transition = bool(memory.step(t,guard.cuts,boxes,rgb['candidate'],proposal))
             stats = ring.stats(t,pool,ring.cache if ahead else None) if transition else {}
-            emit = veto.accept(transition,stats) and t-last>=5-1e-9
+            actor_alarm = veto.accept(transition,stats) and t-last_actor>=5-1e-9
+            if actor_alarm:
+                last_actor=t
+            confirmed=fast_watch and decision['alarm']
+            emit = (actor_alarm or confirmed) and t-last>=5-1e-9
             if emit:
                 last = t
                 print(f'Recorded research warning at {t:.3f} s, review required',flush=True)
             rows.append(dict(t=t,frame=step['frame'],V1=rgb['candidate'],actor=proposal,
                 transition=transition,burst=stats.get('burst'),warning=emit,elapsed=time.perf_counter()-start))
+            if fast_watch:
+                rows[-1].update(forecast=decision['proposal'],watch=confirmed,actor_alarm=actor_alarm)
+            if first_only and emit:
+                break
             if ahead and (may_warn(actor.policy,t) or
                           (v1 is not None and may_warn(v1.policy,t))):
                 ring.prepare(step['frame'])
@@ -155,6 +180,10 @@ def run(path,out,fold,threads,actor_only=False,pace=False,ahead=False):
         operational=False,posthoc=True,actor_only=actor_only,playback_paced=pace,
         ahead=ahead,threads=threads,script=sha256(__file__),
         scheduled=ring.scheduled if ahead else 0)
+    if fast_watch:
+        summary.update(fast_watch=True,forecast_checkpoint=sha256(forecast),watch_script=sha256(bm.__file__))
+    if first_only:
+        summary.update(first_only=True)
     write_csv(out/'timeline.csv',rows)
     write_json(out/'summary.json',summary)
     print(summary)
@@ -169,5 +198,7 @@ if __name__=='__main__':
     parser.add_argument('--actor-only',action='store_true')
     parser.add_argument('--pace',action='store_true')
     parser.add_argument('--ahead',action='store_true')
+    parser.add_argument('--fast-watch',action='store_true')
+    parser.add_argument('--first-only',action='store_true')
     a = parser.parse_args()
-    run(a.video,a.out,a.fold,a.threads,a.actor_only,a.pace,a.ahead)
+    run(a.video,a.out,a.fold,a.threads,a.actor_only,a.pace,a.ahead,a.fast_watch,a.first_only)
