@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>RCF independent review</title>
+<style>body{max-width:1000px;margin:25px auto;font:16px system-ui;background:#f4f6f8;color:#17232d}video{width:100%;max-height:400px;background:#17232d}textarea{width:100%;height:450px;font:14px monospace}button,input,select{padding:8px;margin:5px}p{line-height:1.5}.notice{background:#fff2cd;padding:12px}</style>
+<h1>Independent cue, contact and speech review</h1>
+<p class="notice">Start independently. Preserve unknowns. A dataset fight boundary is not a verified first contact. Do not copy another reviewer's answers. No data is uploaded or saved automatically.</p>
+<label>Your reviewer ID <input id="reviewer"></label><label><input type="checkbox" id="independent">I independently watched and reviewed this material</label>
+<p><select id="choice"></select><button id="export">Export my JSON</button><label>Resume my own JSON <input type="file" id="resume" accept="application/json"></label></p>
+<video id="player" controls></video><p id="clock"></p>
+<p>Edit the record below. Add coverage only after watching it. Physical contact means a visible strike, forceful shove, kick or harmful grappling contact. Use uncertain for unclear contact. Speech labels are threat, insult, non_aggressive or uncertain; languages are si, ta, en. Verbal interval example: {"start_s":1,"end_s":2,"language":"en","label":"threat"}. Times use the original recording clock.</p>
+<textarea id="record" spellcheck="false"></textarea><p id="message" role="status"></p>
+<script>
+const config=__RCF_CONFIG__;
+let form=structuredClone(config.form), current=0;
+const byId=id=>document.getElementById(id);
+for(let i=0;i<config.media.length;i++){let o=document.createElement('option');o.value=i;o.textContent=config.media[i].source_id+' | '+config.media[i].role;byId('choice').append(o)}
+function save(){try{const r=JSON.parse(byId('record').value);if(r.source_id!==form.records[current].source_id||r.source_sha256!==form.records[current].source_sha256)throw Error('Do not change source identity');form.records[current]=r;return true}catch(e){byId('message').textContent=e.message;return false}}
+function show(){const m=config.media[current];byId('player').src=m.url;byId('player').onloadedmetadata=()=>{byId('player').currentTime=m.bounds[0]};byId('record').value=JSON.stringify(form.records[current],null,2);byId('message').textContent='Review bounds: '+m.bounds.join(' to ')+' seconds. Labels remain unknown until you complete them.'}
+byId('choice').onchange=e=>{if(!save()){byId('choice').value=current;return}current=Number(e.target.value);show()};
+byId('player').ontimeupdate=()=>{byId('clock').textContent='Original recording time: '+byId('player').currentTime.toFixed(3)+' seconds'};
+byId('export').onclick=()=>{if(!save())return;const who=byId('reviewer').value.trim();if(!who||!byId('independent').checked){byId('message').textContent='Enter your identity and independent-review attestation.';return}for(const r of form.records){r.reviewer=who;r.independent_human_review=true}const url=URL.createObjectURL(new Blob([JSON.stringify(form,null,2)],{type:'application/json'}));let a=document.createElement('a');a.href=url;a.download='rcf-review-'+who.replace(/[^a-z0-9_-]/gi,'_')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+byId('resume').onchange=async e=>{try{const imported=JSON.parse(await e.target.files[0].text());if(imported.manifest_sha256!==form.manifest_sha256||imported.records.length!==form.records.length)throw Error('Different cohort');if(!imported.records.every((r,i)=>r.source_id===form.records[i].source_id&&r.source_sha256===form.records[i].source_sha256))throw Error('Source identity mismatch');form=imported;byId('reviewer').value=form.records[0]?.reviewer||'';show()}catch(error){byId('message').textContent=error.message}};
+show();
+</script></html>
