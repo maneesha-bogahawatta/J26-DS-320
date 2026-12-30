@@ -38,6 +38,10 @@ def evidence(folder):
 
 def build(folder):
     path,stop,frame,elapsed=evidence(folder)
+    render(folder,path,stop,frame,elapsed)
+
+
+def render(folder,path,stop,frame,elapsed):
     cap=cv2.VideoCapture(str(path))
     frames=[]
     try:
