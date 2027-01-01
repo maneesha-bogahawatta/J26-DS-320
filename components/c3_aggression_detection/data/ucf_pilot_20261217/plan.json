@@ -1,0 +1,560 @@
+[
+  {
+    "name": "Fighting003_x264.mp4",
+    "path": "Anomaly-Videos-Part-2/Fighting/Fighting003_x264.mp4",
+    "role": "eval",
+    "frame": 1820
+  },
+  {
+    "name": "Fighting018_x264.mp4",
+    "path": "Anomaly-Videos-Part-2/Fighting/Fighting018_x264.mp4",
+    "role": "eval",
+    "frame": 80
+  },
+  {
+    "name": "Fighting033_x264.mp4",
+    "path": "Anomaly-Videos-Part-2/Fighting/Fighting033_x264.mp4",
+    "role": "eval",
+    "frame": 570
+  },
+  {
+    "name": "Fighting042_x264.mp4",
+    "path": "Anomaly-Videos-Part-2/Fighting/Fighting042_x264.mp4",
+    "role": "eval",
+    "frame": 290
+  },
+  {
+    "name": "Fighting047_x264.mp4",
+    "path": "Anomaly-Videos-Part-2/Fighting/Fighting047_x264.mp4",
+    "role": "eval",
+    "frame": 200
+  },
+  {
+    "name": "Normal_Videos426_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos426_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos026_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos026_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos679_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos679_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos857_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos857_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos091_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos091_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos516_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos516_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos807_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos807_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos494_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos494_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos568_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos568_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos114_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos114_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos239_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos239_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos037_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos037_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos844_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos844_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos764_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos764_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos589_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos589_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos607_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos607_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos701_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos701_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos197_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos197_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos487_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos487_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos613_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos613_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos188_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos188_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos742_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos742_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos649_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos649_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos081_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos081_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos309_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos309_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos645_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos645_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos265_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos265_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos054_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos054_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos110_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos110_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos466_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos466_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos416_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos416_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos335_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos335_x264.mp4",
+    "role": "fit",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos071_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos071_x264.mp4",
+    "role": "dev",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos601_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos601_x264.mp4",
+    "role": "dev",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos068_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos068_x264.mp4",
+    "role": "dev",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos377_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos377_x264.mp4",
+    "role": "dev",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos213_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos213_x264.mp4",
+    "role": "dev",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos395_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos395_x264.mp4",
+    "role": "dev",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos445_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos445_x264.mp4",
+    "role": "dev",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos922_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos922_x264.mp4",
+    "role": "dev",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos274_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos274_x264.mp4",
+    "role": "dev",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos261_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos261_x264.mp4",
+    "role": "dev",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos007_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos007_x264.mp4",
+    "role": "dev",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos266_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos266_x264.mp4",
+    "role": "dev",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos498_x264.mp4",
+    "path": "Training-Normal-Videos-Part-2/Normal_Videos498_x264.mp4",
+    "role": "dev",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos038_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos038_x264.mp4",
+    "role": "dev",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos286_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos286_x264.mp4",
+    "role": "dev",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos389_x264.mp4",
+    "path": "Training-Normal-Videos-Part-1/Normal_Videos389_x264.mp4",
+    "role": "dev",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_217_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_217_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_870_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_870_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_050_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_050_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_908_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_908_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_010_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_010_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_203_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_203_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_781_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_781_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_634_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_634_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_717_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_717_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_696_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_696_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_417_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_417_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_893_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_893_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_576_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_576_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_901_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_901_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_939_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_939_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_941_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_941_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_933_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_933_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_887_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_887_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_938_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_938_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_289_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_289_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_928_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_928_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_924_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_924_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_932_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_932_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_911_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_911_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_897_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_897_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_704_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_704_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_873_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_873_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_439_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_439_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_872_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_872_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_067_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_067_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_935_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_935_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_641_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_641_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_915_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_915_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_621_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_621_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_892_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_892_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_780_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_780_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_891_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_891_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_168_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_168_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_014_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_014_x264.mp4",
+    "role": "eval",
+    "frame": null
+  },
+  {
+    "name": "Normal_Videos_899_x264.mp4",
+    "path": "Testing_Normal_Videos_Anomaly/Normal_Videos_899_x264.mp4",
+    "role": "eval",
+    "frame": null
+  }
+]

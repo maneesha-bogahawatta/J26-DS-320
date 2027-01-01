@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>First warning · C3 research replay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c141e;color:#eef3f6;font:16px/1.55 system-ui,sans-serif}
+main{margin:5vh auto;width:min(1100px,94%)}
+header,.controls{display:flex;align-items:center;gap:16px}header{justify-content:space-between}
+small,footer,p{color:#a7b9c9}header small{letter-spacing:.11em;text-transform:uppercase}
+h1{font-size:clamp(24px,4vw,38px);line-height:1.15;margin:20px 0 28px}
+section{display:grid;grid-template-columns:2fr 1fr;gap:25px;align-items:start}
+article,aside{background:#142232;border:1px solid #304156;border-radius:16px;overflow:hidden}
+aside{padding:22px}img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:black}
+.controls{padding:16px;flex-wrap:wrap}button{color:#0b1c21;background:#72e1cc;border:none;padding:10px 16px;border-radius:7px;font:inherit;font-weight:650;cursor:pointer}
+input{flex:1;min-width:100px;accent-color:#72e1cc}output,b,strong{font-variant-numeric:tabular-nums}
+b{color:#72e1cc;font-size:38px}p{margin:4px 0 20px}
+aside div{display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid #304156}
+#status{padding:12px 16px;background:#21344b;font-weight:600}
+#status.alert{color:#ffda93;background:#553912}footer{margin-top:20px;font-size:14px}
+@media(max-width:800px){section{grid-template-columns:1fr}main{margin:20px auto}header{flex-wrap:wrap}}
+</style>
+<main>
+<header><small>Component 03 &nbsp; / &nbsp; Recorded CPU replay</small><small id="source"></small></header>
+<h1>How early did the first warning arrive?</h1>
+<section><article>
+<img id="image" alt="Recording from the Re-DID dataset">
+<div id="status" role="status">Ready to replay</div>
+<div class="controls"><button id="play">Play</button><input aria-label="Recording time" type="range" id="seek" step="0.001"><output id="clock"></output></div>
+</article>
+<aside><small>Measured lead time</small><br><b id="lead"></b>
+<p>Time from the console warning to the published contact frame.</p>
+<div>Model input frame<strong id="frame"></strong></div>
+<div>Console warning<strong id="warning"></strong></div>
+<div>Published contact<strong id="contact"></strong></div>
+<div>Processing lag<strong id="lag"></strong></div>
+</aside></section>
+<footer>Selected successful example from Re-DID. The model used earlier and current frames only. The contact label was added for evaluation. This silent replay stops at the published contact frame. It shows a recorded result and runs no live inference.</footer>
+</main>
+<script>
+const data=__DATA__;
+const el=id=>document.getElementById(id), fmt=x=>x.toFixed(2)+' s';
+const first=data.start/data.fps, end=data.stop/data.fps, seek=el('seek'), play=el('play');
+let current=first, previous=-1, running=false, anchor=0, request;
+for(const [id,x] of Object.entries({lead:end-data.warning,frame:data.frame,warning:data.warning,contact:end,lag:data.warning-data.frame}))el(id).textContent=fmt(x);
+el('source').textContent='Re-DID / '+data.source;
+seek.min=first;seek.max=end;
+function render(x){
+ current=Math.max(first,Math.min(end,x));
+ const i=Math.floor(current*data.fps+1e-7)-data.start;
+ if(i!==previous)el('image').src='data:image/jpeg;base64,'+data.frames[i];
+ previous=i;seek.value=current;el('clock').textContent=fmt(current);
+ const label=current>=end?'Published contact frame':current>=data.warning?'Warning issued · review required':'Before the warning';
+ if(el('status').textContent!==label)el('status').textContent=label;
+ el('status').className=current>=data.warning?'alert':'';
+}
+function pause(){running=false;cancelAnimationFrame(request);play.textContent=current>=end?'Replay':'Play'}
+function step(now){if(!running)return;render((now-anchor)/1000);if(current>=end)pause();else request=requestAnimationFrame(step)}
+play.onclick=()=>{if(running){pause();return}if(current>=end)render(first);running=true;play.textContent='Pause';anchor=performance.now()-current*1000;request=requestAnimationFrame(step)};
+seek.oninput=()=>{render(Number(seek.value));pause()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+render(first);
+</script></html>

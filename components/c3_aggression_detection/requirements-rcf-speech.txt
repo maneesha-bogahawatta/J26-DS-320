@@ -1,0 +1,9 @@
+# Optional isolated speech environment; core RCF only needs existing C3 dependencies.
+# CPU models are downloaded only by an explicit --download-models request.
+faster-whisper>=1.1,<2
+transformers>=4.45,<5
+torch>=2.2
+numpy>=1.26
+scipy>=1.11
+av>=12
+sentencepiece>=0.2
